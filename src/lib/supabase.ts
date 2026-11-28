@@ -1,22 +1,21 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// The Supabase URL and publishable key are intended for browser use.
+// A secret/service-role key must NEVER be placed in this file.
+const supabaseUrl =
+  import.meta.env.VITE_SUPABASE_URL ||
+  'https://kpvehoubdfhfhwngjwka.supabase.co';
 
-/**
- * Supabase is null until the public project URL and publishable key are
- * configured in the deployment environment. Never put a secret/service-role
- * key in a VITE_ variable or in frontend code.
- */
-export const supabase =
-  supabaseUrl && supabasePublishableKey
-    ? createClient(supabaseUrl, supabasePublishableKey, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
-      })
-    : null;
+const supabasePublishableKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  'sb_publishable_9KFbVdrdA7ChZgfupGGSTQ_BRWpNipa';
 
-export const isSupabaseConfigured = supabase !== null;
+export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
+
+export const isSupabaseConfigured = true;
