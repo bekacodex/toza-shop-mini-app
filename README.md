@@ -11,6 +11,14 @@ Premium, mobile-first storefront starter for TOZA SHOP UZ.
 - Liquid-glass inspired navigation and sheets
 - Vite + React + TypeScript
 
+## Supabase frontend configuration
+
+Set these public environment variables in the hosting provider (and in a local `.env` file when developing):
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+A template is provided in `.env.example`. The browser client is initialized in `src/lib/supabase.ts` only when both values are present. Never use a Supabase Secret key or `service_role` key in frontend code or any `VITE_` variable.
+
 ## Run locally
 `npm install`
 `npm run dev`
