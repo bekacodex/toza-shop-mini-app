@@ -32,10 +32,10 @@ begin
   if v_user is null then
     raise exception 'Buyurtma berish uchun tizimga kiring.';
   end if;
-  if p_price_mode not in ('retail', 'wholesale') then
+  if coalesce(p_price_mode, '') not in ('retail', 'wholesale') then
     raise exception 'Narx turi noto‘g‘ri.';
   end if;
-  if jsonb_typeof(p_items) <> 'array'
+  if coalesce(jsonb_typeof(p_items), '') <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 100 then
     raise exception 'Savat bo‘sh yoki mahsulotlar soni noto‘g‘ri.';
