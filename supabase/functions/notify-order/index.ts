@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
 
     const itemLines = (items ?? []).map((item) =>
       `• ${escapeHtml(item.product_name)} × ${item.quantity} — ${Number(item.line_total).toLocaleString("uz-UZ")} so‘m`
-    ).join("\\n");
+    ).join("\n");
 
     const message = [
       "🛍 <b>YANGI BUYURTMA — TOZA SHOP</b>",
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
       `💰 <b>Jami: ${Number(order.total).toLocaleString("uz-UZ")} so‘m</b>`,
       "💵 To‘lov: Naqd pul",
       order.notes ? `📝 Izoh: ${escapeHtml(order.notes)}` : "",
-    ].filter(Boolean).join("\\n");
+    ].filter(Boolean).join("\n");
 
     const telegramResponse = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
