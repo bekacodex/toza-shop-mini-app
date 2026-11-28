@@ -54,7 +54,7 @@ supabase functions deploy notify-order
 3. Add these values as **Edge Function secrets** in Supabase (Project Settings → Edge Functions → Secrets, or with `supabase secrets set`):
    - `TELEGRAM_BOT_TOKEN` — the token from BotFather. Keep it private; never add it to GitHub or frontend environment variables.
    - `TELEGRAM_CHAT_ID` — the order group ID. For the current TOZA SHOP group, use `-1005720009010`.
-   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are provided by the Supabase Edge Functions runtime in the hosted project; if your dashboard requires them explicitly, use the project values as secrets and never expose the service-role key to the browser.
+   - Supabase project environment values are read only by the Edge Function server runtime; do not add them to the frontend.
 
 The bot must remain in the order group and have permission to send messages. The Mini App calls the database RPC first; after the order is safely saved, the Edge Function sends the formatted order to Telegram. If Telegram is temporarily unavailable, the order remains saved in Supabase and the customer sees a notification warning.
 
