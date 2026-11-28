@@ -31,12 +31,18 @@ create table if not exists public.products (
   category_id uuid references public.categories(id) on delete set null,
   size text not null default '',
   retail_price numeric(12,2) not null check (retail_price >= 0),
-  wholesale_price numeric(12,2) not null check (wholesale_price >= 0),
   old_price numeric(12,2) check (old_price is null or old_price >= 0),
   image_url text,
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Wholesale prices are stored separately so anonymous visitors cannot read them.
+create table if not exists public.product_wholesale_prices (
+  product_id uuid primary key references public.products(id) on delete cascade,
+  wholesale_price numeric(12,2) not null check (wholesale_price >= 0),
   updated_at timestamptz not null default now()
 );
 
@@ -79,6 +85,7 @@ $$;
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
+alter table public.product_wholesale_prices enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
@@ -116,6 +123,16 @@ using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "Admins manage products" on public.products;
 create policy "Admins manage products"
 on public.products for all to authenticated
+using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "Registered customers can read wholesale prices" on public.product_wholesale_prices;
+create policy "Registered customers can read wholesale prices"
+on public.product_wholesale_prices for select to authenticated
+using (true);
+
+drop policy if exists "Admins manage wholesale prices" on public.product_wholesale_prices;
+create policy "Admins manage wholesale prices"
+on public.product_wholesale_prices for all to authenticated
 using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "Customers read own orders" on public.orders;
