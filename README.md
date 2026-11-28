@@ -12,6 +12,9 @@ Premium mobile-first storefront for TOZA SHOP UZ.
 - Admin dashboard for categories and products (create, edit, delete)
 - Product image uploads to Supabase Storage
 - Product visibility, stock quantity, retail/old/wholesale prices
+- Transactional checkout RPC with server-side price calculation and stock reservation
+- Cash-only orders saved to Supabase
+- Authenticated Supabase Edge Function for Telegram group notifications
 
 ## Supabase configuration
 
@@ -39,6 +42,22 @@ where p.id = u.id
 
 Do not allow customers to choose their own role. The database RLS policy prevents self-promotion; only an existing administrator can manage catalog data.
 
+## Secure checkout and Telegram order notifications
+
+1. In Supabase **SQL Editor**, run the complete file `supabase/migrations/20261128_secure_checkout.sql` from this repository. It creates the `place_order` RPC, validates stock and prices on the database, and removes direct customer insert access to orders/order items.
+2. Deploy the Edge Function from `supabase/functions/notify-order/index.ts` with the Supabase CLI:
+
+```bash
+supabase functions deploy notify-order
+```
+
+3. Add these values as **Edge Function secrets** in Supabase (Project Settings → Edge Functions → Secrets, or with `supabase secrets set`):
+   - `TELEGRAM_BOT_TOKEN` — the token from BotFather. Keep it private; never add it to GitHub or frontend environment variables.
+   - `TELEGRAM_CHAT_ID` — the order group ID. For the current TOZA SHOP group, use `-1005720009010`.
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are provided by the Supabase Edge Functions runtime in the hosted project; if your dashboard requires them explicitly, use the project values as secrets and never expose the service-role key to the browser.
+
+The bot must remain in the order group and have permission to send messages. The Mini App calls the database RPC first; after the order is safely saved, the Edge Function sends the formatted order to Telegram. If Telegram is temporarily unavailable, the order remains saved in Supabase and the customer sees a notification warning.
+
 ## Run locally
 
 ```bash
@@ -54,10 +73,9 @@ npm run build
 
 Deploy the generated `dist` directory to a static host, configure the two public Supabase environment variables, then set the deployed URL as the Telegram bot's Web App URL.
 
-## Not yet implemented
+## Remaining before launch
 
-- Secure cash checkout with server-side price calculation
-- Telegram bot order notifications (requires a server-side function and a bot token stored as a secret)
+- Deploy the SQL migration and Edge Function, then add the Telegram bot token as a Supabase secret
 - Admin order management screen
 - Production build and browser testing
 
