@@ -204,3 +204,34 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#f7f9f6 56%,#f3f6f2 1
 @media(prefers-reduced-motion:reduce){
   .nav-item,.nav-item::before{transition:none}
 }
+
+
+/* Smooth iOS-style screen transition */
+.page-transition{
+  min-height:1px;
+  transform-origin:50% 35%;
+  animation:pageSoftEnter .32s cubic-bezier(.22,.75,.25,1) both;
+  will-change:transform,opacity,filter;
+}
+.page-transition.page-catalog{
+  animation:catalogPushIn .42s cubic-bezier(.2,.82,.22,1) both;
+}
+.page-transition.page-home{
+  animation:homeSettle .34s cubic-bezier(.22,.75,.25,1) both;
+}
+@keyframes catalogPushIn{
+  from{opacity:0;transform:translate3d(34px,0,0) scale(.985);filter:blur(5px)}
+  65%{opacity:1;filter:blur(0)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@keyframes homeSettle{
+  from{opacity:0;transform:translate3d(-18px,0,0) scale(.992);filter:blur(3px)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+}
+@keyframes pageSoftEnter{
+  from{opacity:0;transform:translateY(9px);filter:blur(2px)}
+  to{opacity:1;transform:translateY(0);filter:blur(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .page-transition,.page-transition.page-catalog,.page-transition.page-home{animation:none;will-change:auto}
+}
