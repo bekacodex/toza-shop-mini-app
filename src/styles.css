@@ -67,3 +67,45 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#f7f9f6 56%,#f3f6f2 1
 @media(min-width:600px){.app-shell{padding-left:25px;padding-right:25px}.topbar{margin-left:-25px;margin-right:-25px;padding-left:25px;padding-right:25px}.hero{min-height:315px}.product-grid{gap:16px}.product-image{height:165px}.product-info h3{font-size:12px}.price-line strong{font-size:13px}}
 @media(max-width:420px){.app-shell{padding-left:13px;padding-right:13px}.topbar{margin-left:-13px;margin-right:-13px;padding-left:13px;padding-right:13px}.hero{min-height:255px;padding:25px 19px}.hero-copy{max-width:65%}.hero h1{font-size:29px}.hero-art{right:-5%;width:43%}.bottle{font-size:82px}.hero-foot{left:19px;font-size:9px}.product-grid{gap:8px}.product-card{padding:6px}.product-image{height:106px}.product-info h3{font-size:9px;min-height:27px}.price-line strong{font-size:9px}.add-button{font-size:9px}.nav-item{min-width:49px}.nav-item small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.bottle{animation:none}}
+
+
+/* TOZA SHOP — compact full Liquid Glass bottom navigation */
+.bottom-nav{
+  height:60px;
+  width:min(720px,calc(100% - 34px));
+  bottom:max(12px,env(safe-area-inset-bottom));
+  padding:4px 8px;
+  gap:2px;
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:21px;
+  background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(239,247,241,.18) 48%,rgba(255,255,255,.28));
+  -webkit-backdrop-filter:blur(38px) saturate(220%) brightness(1.08);
+  backdrop-filter:blur(38px) saturate(220%) brightness(1.08);
+  box-shadow:0 8px 30px rgba(18,55,32,.13),inset 0 1px 1px rgba(255,255,255,.92),inset 0 -1px 1px rgba(255,255,255,.24);
+}
+.nav-item{
+  min-width:0;
+  flex:1;
+  height:50px;
+  gap:2px;
+  border-radius:15px;
+  color:rgba(48,75,57,.72);
+}
+.nav-item small{font-size:8px;line-height:1.1;font-weight:650}
+.nav-icon{padding:3px 10px}
+.nav-item.selected{
+  color:#174b32;
+  background:rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.72),0 2px 8px rgba(25,67,39,.06);
+}
+.nav-item.selected .nav-icon{
+  padding:3px 10px;
+  border-radius:11px;
+  background:rgba(255,255,255,.34);
+}
+@media(max-width:380px){
+  .bottom-nav{height:57px;width:calc(100% - 24px);padding:3px 5px;border-radius:19px}
+  .nav-item{height:47px}
+  .nav-item small{font-size:7px}
+  .nav-icon,.nav-item.selected .nav-icon{padding:3px 8px}
+}
