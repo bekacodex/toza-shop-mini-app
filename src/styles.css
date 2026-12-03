@@ -235,3 +235,41 @@ body{background:radial-gradient(ellipse at 50% -12%,#fff 0,#f7f9f6 56%,#f3f6f2 1
 @media(prefers-reduced-motion:reduce){
   .page-transition,.page-transition.page-catalog,.page-transition.page-home{animation:none;will-change:auto}
 }
+
+
+/* Liquid Glass — clean milky white capsule (replace dark tint) */
+.bottom-nav{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.30) 48%,rgba(245,250,246,.48));
+  border:1px solid rgba(255,255,255,.82);
+  -webkit-backdrop-filter:blur(38px) saturate(185%) brightness(1.16);
+  backdrop-filter:blur(38px) saturate(185%) brightness(1.16);
+  box-shadow:
+    0 10px 34px rgba(29,61,39,.12),
+    inset 0 1.5px 1px rgba(255,255,255,.96),
+    inset 0 -1px 1px rgba(255,255,255,.48);
+}
+.nav-item{
+  color:rgba(38,67,47,.78);
+  text-shadow:none;
+}
+.nav-item::before{
+  background:
+    radial-gradient(ellipse at 28% 12%,rgba(255,255,255,.96),transparent 48%),
+    linear-gradient(145deg,rgba(255,255,255,.86),rgba(246,251,247,.58) 52%,rgba(255,255,255,.76));
+  border:1px solid rgba(255,255,255,.98);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255,255,255,1),
+    inset 0 -2px 5px rgba(106,143,117,.10),
+    0 3px 12px rgba(52,88,62,.12),
+    0 0 12px rgba(255,255,255,.52);
+  -webkit-backdrop-filter:blur(24px) saturate(190%);
+  backdrop-filter:blur(24px) saturate(190%);
+}
+.nav-item.selected{
+  color:#174b32;
+  text-shadow:0 1px 7px rgba(255,255,255,.7);
+}
+.nav-item.selected .nav-icon{
+  filter:drop-shadow(0 1px 2px rgba(255,255,255,.9));
+}
