@@ -9,7 +9,7 @@ type OrderRow={id:string;order_number:number;customer_name:string;customer_phone
 const blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
 export default function AdminPanel({onBack}:{onBack:()=>void}){
  const [categories,setCategories]=useState<Category[]>([]);
- const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');
+ const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');const [campaignKind,setCampaignKind]=useState<'new_products'|'promotions'>('new_products');const [campaignMessage,setCampaignMessage]=useState('');const [campaignPhotoUrl,setCampaignPhotoUrl]=useState('');const [campaignProductUrl,setCampaignProductUrl]=useState('');const [campaignBusy,setCampaignBusy]=useState(false);const [campaignResult,setCampaignResult]=useState('');
  const [form,setForm]=useState(blank);
  const [editing,setEditing]=useState<string|null>(null);
  const [image,setImage]=useState<File|null>(null);
@@ -101,6 +101,14 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
   if(error)setError(error.message);else{setMessage('Yetkazib berish narxi saqlandi.');await load();}setBusy(false);
  };
  const orderStatus:Record<string,string>={new:'Yangi',confirmed:'Qabul qilindi',preparing:'Tayyorlanmoqda',delivering:'Yo‘lda',completed:'Yetkazildi',cancelled:'Bekor qilindi'};
+ const sendCampaign=async()=>{
+  if(!supabase||!campaignMessage.trim())return;
+  setCampaignBusy(true);setCampaignResult('');setError('');
+  const {data,error}=await supabase.functions.invoke('send-campaign',{body:{kind:campaignKind,message:campaignMessage,photo_url:campaignPhotoUrl.trim()||null,product_url:campaignProductUrl.trim()||null}});
+  if(error)setError(error.message);else{setCampaignResult('Yuborildi: '+data.sent+' · Xatolik: '+data.failed+' · Jami: '+data.total);setCampaignMessage('');}
+  setCampaignBusy(false);
+ };
+
  const roots=categories.filter(c=>!c.parent_id);
  const children=(id:string)=>categories.filter(c=>c.parent_id===id);
  const categoryLabel=(id:string|null)=>categories.find(c=>c.id===id)?.name_uz||'Kategoriya tanlanmagan';
@@ -132,6 +140,17 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
     <label className="admin-active"><input type="checkbox" checked={form.is_active} onChange={e=>set('is_active',e.target.checked)}/> Saytda ko‘rsatish</label>
     <button className="primary-button" disabled={busy}><Save size={16}/>{busy?'Saqlanmoqda…':editing?'O‘zgarishlarni saqlash':'Mahsulotni qo‘shish'}</button>
    </form>
+  </div>
+  <div className="admin-card">
+   <div className="admin-card-title"><h3>Telegram xabarnoma</h3><span className="admin-muted">Faqat rozilik bergan mijozlarga</span></div>
+   <div className="admin-form">
+    <label>Xabar turi<select value={campaignKind} onChange={e=>setCampaignKind(e.target.value as 'new_products'|'promotions')}><option value="new_products">Yangi mahsulotlar</option><option value="promotions">Chegirmalar va aksiyalar</option></select></label>
+    <label>Xabar matni<textarea rows={4} value={campaignMessage} onChange={e=>setCampaignMessage(e.target.value)} placeholder="Mijozlarga yuboriladigan xabar..."/></label>
+    <label>Rasm havolasi (ixtiyoriy)<input value={campaignPhotoUrl} onChange={e=>setCampaignPhotoUrl(e.target.value)} placeholder="https://..."/></label>
+    <label>Mahsulot havolasi (ixtiyoriy)<input value={campaignProductUrl} onChange={e=>setCampaignProductUrl(e.target.value)} placeholder="https://..."/></label>
+    <button type="button" className="primary-button" disabled={campaignBusy||!campaignMessage.trim()} onClick={()=>void sendCampaign()}>{campaignBusy?'Yuborilmoqda…':'Xabar yuborish'}</button>
+    {campaignResult&&<p className="auth-message">{campaignResult}</p>}
+   </div>
   </div>
   <div className="admin-card">
    <div className="admin-card-title"><h3><Truck size={16}/> Yetkazib berish sozlamalari</h3></div>
