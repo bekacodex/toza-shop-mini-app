@@ -44,6 +44,8 @@ Deno.serve(async (req) => {
       ],
     });
     const sendWelcome = async (chatId: number, user: TgUser, registered: boolean) => {
+      const welcomeSticker = Deno.env.get("TOZA_WELCOME_STICKER_ID");
+      if (welcomeSticker) await api("sendSticker", { chat_id: chatId, sticker: welcomeSticker });
       await api("setChatMenuButton", {
         chat_id: chatId,
         menu_button: { type: "web_app", text: "TOZA SHOP", web_app: { url: webAppUrl } },
