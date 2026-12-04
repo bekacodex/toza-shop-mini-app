@@ -30,7 +30,7 @@ language plpgsql
 set search_path = public
 as $$
 begin
-  if auth.uid() is not null
+  if auth.role() = 'authenticated'
      and not public.is_admin()
      and (
        new.telegram_id is distinct from old.telegram_id
