@@ -44,6 +44,10 @@ Deno.serve(async (req) => {
       ],
     });
     const sendWelcome = async (chatId: number, user: TgUser, registered: boolean) => {
+      await api("setChatMenuButton", {
+        chat_id: chatId,
+        menu_button: { type: "web_app", text: "TOZA SHOP", web_app: { url: webAppUrl } },
+      });
       const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || "mijoz";
       if (registered) {
         await api("sendMessage", {
