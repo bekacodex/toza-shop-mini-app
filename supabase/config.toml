@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.send-campaign]
 verify_jwt = true
+
+[functions.set-delivery-fee]
+verify_jwt = true
