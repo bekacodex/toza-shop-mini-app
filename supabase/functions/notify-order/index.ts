@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     });
     const { data: order, error: orderError } = await admin
       .from("orders")
-      .select("id,customer_id,customer_name,customer_phone,delivery_address,notes,total,payment_method,status,created_at,telegram_notified_at")
+      .select("id,order_number,customer_id,customer_name,customer_phone,delivery_address,delivery_latitude,delivery_longitude,delivery_fee,subtotal,notes,total,payment_method,status,created_at,telegram_notified_at")
       .eq("id", order_id)
       .single();
     if (orderError || !order) throw new Error("Order not found.");
@@ -70,28 +70,42 @@ Deno.serve(async (req) => {
     if (itemsError) throw itemsError;
 
     const itemLines = (items ?? []).map((item) =>
-      `• ${escapeHtml(item.product_name)} × ${item.quantity} — ${Number(item.line_total).toLocaleString("uz-UZ")} so‘m`
+      `• ${escapeHtml(item.product_name)} × ${item.quantity} | ${Number(item.unit_price).toLocaleString("uz-UZ")} so‘m | ${Number(item.line_total).toLocaleString("uz-UZ")} so‘m`
     ).join("\n");
-
+    const totalQuantity = (items ?? []).reduce((sum, item) => sum + Number(item.quantity), 0);
+    const orderLabel = order.order_number || order.id.slice(0, 8);
+    const mapLink = order.delivery_latitude != null && order.delivery_longitude != null
+      ? `https://maps.google.com/?q=${order.delivery_latitude},${order.delivery_longitude}`
+      : "";
     const message = [
       "🛍 <b>YANGI BUYURTMA — TOZA SHOP</b>",
-      `🧾 Buyurtma: <code>${escapeHtml(order.id)}</code>`,
+      `🧾 Buyurtma: <b>#${orderLabel}</b>`,
+      `🆔 Mijoz ID: <code>${escapeHtml(order.customer_id)}</code>`,
       `👤 Mijoz: ${escapeHtml(order.customer_name)}`,
       `📞 Telefon: ${escapeHtml(order.customer_phone)}`,
       `📍 Manzil: ${escapeHtml(order.delivery_address)}`,
+      mapLink ? `🗺 <a href="${mapLink}">Xaritada ochish</a>` : "",
       "",
       "<b>Mahsulotlar:</b>",
       itemLines || "—",
       "",
-      `💰 <b>Jami: ${Number(order.total).toLocaleString("uz-UZ")} so‘m</b>`,
+      `📦 Jami mahsulot soni: <b>${totalQuantity}</b>`,
+      `🧾 Mahsulotlar summasi: <b>${Number(order.subtotal ?? order.total).toLocaleString("uz-UZ")} so‘m</b>`,
+      `🚚 Yetkazib berish: <b>${Number(order.delivery_fee || 0).toLocaleString("uz-UZ")} so‘m</b>`,
+      `💰 <b>JAMI: ${Number(order.total).toLocaleString("uz-UZ")} so‘m</b>`,
       "💵 To‘lov: Naqd pul",
       order.notes ? `📝 Izoh: ${escapeHtml(order.notes)}` : "",
     ].filter(Boolean).join("\n");
 
+    const statusButtons = [
+      [{ text: "🟡 Qabul qilindi", callback_data: `status|${order.id}|confirmed` }, { text: "📦 Tayyorlanmoqda", callback_data: `status|${order.id}|preparing` }],
+      [{ text: "🚚 Yo‘lga chiqdi", callback_data: `status|${order.id}|delivering` }, { text: "✅ Yetkazildi", callback_data: `status|${order.id}|completed` }],
+      [{ text: "❌ Bekor qilindi", callback_data: `status|${order.id}|cancelled` }],
+    ];
     const telegramResponse = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: groupId, text: message, parse_mode: "HTML" }),
+      body: JSON.stringify({ chat_id: groupId, text: message, parse_mode: "HTML", reply_markup: { inline_keyboard: statusButtons } }),
     });
     const telegramResult = await telegramResponse.json();
     if (!telegramResponse.ok || !telegramResult.ok) {
