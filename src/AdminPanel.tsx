@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from './lib/supabase';
-import { ArrowLeft, Plus, Pencil, Trash2, ImagePlus, Save, X, FolderPlus } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, ImagePlus, Save, X, FolderPlus, Truck, ClipboardList } from 'lucide-react';
 
 type Category={id:string;name_uz:string;parent_id:string|null;code?:string|null};
 type ProductRow={id:string;name_uz:string;name_ru:string;name_en:string;category_id:string|null;size:string;retail_price:number;old_price:number|null;image_url:string|null;is_active:boolean;product_wholesale_prices?:{wholesale_price:number}[]};
-const blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
+type OrderRow={id:string;order_number:number;customer_name:string;customer_phone:string;delivery_address:string;subtotal:number|null;delivery_fee:number;total:number;status:string;created_at:string;order_items:{product_name:string;quantity:number;unit_price:number;line_total:number}[]};\nconst blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
 export default function AdminPanel({onBack}:{onBack:()=>void}){
  const [categories,setCategories]=useState<Category[]>([]);
- const [products,setProducts]=useState<ProductRow[]>([]);
+ const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');
  const [form,setForm]=useState(blank);
  const [editing,setEditing]=useState<string|null>(null);
  const [image,setImage]=useState<File|null>(null);
@@ -20,12 +20,16 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
  const [error,setError]=useState('');
  const load=async()=>{
   if(!supabase)return;
-  const [c,p]=await Promise.all([
+  const [c,p,o,s]=await Promise.all([
    supabase.from('categories').select('id,name_uz,parent_id,code').order('name_uz'),
-   supabase.from('products').select('id,name_uz,name_ru,name_en,category_id,size,retail_price,old_price,image_url,is_active,product_wholesale_prices(wholesale_price)').order('name_ru')
+   supabase.from('products').select('id,name_uz,name_ru,name_en,category_id,size,retail_price,old_price,image_url,is_active,product_wholesale_prices(wholesale_price)').order('name_ru'),
+   supabase.from('orders').select('id,order_number,customer_name,customer_phone,delivery_address,subtotal,delivery_fee,total,status,created_at,order_items(product_name,quantity,unit_price,line_total)').order('created_at',{ascending:false}).limit(30),
+   supabase.from('shop_settings').select('setting_key,numeric_value').eq('setting_key','free_delivery_minimum').maybeSingle()
   ]);
   if(c.error)setError(c.error.message);else setCategories(c.data||[]);
   if(p.error)setError(p.error.message);else setProducts(p.data||[]);
+  if(o.error)setError(o.error.message);else{setOrders((o.data||[]) as OrderRow[]);setDeliveryDrafts(Object.fromEntries((o.data||[]).map((x:any)=>[x.id,String(x.delivery_fee||0)])));}
+  if(s.data?.numeric_value!=null)setFreeMinimum(String(s.data.numeric_value));
  };
  useEffect(()=>{void load();},[]);
  const set=<K extends keyof typeof blank,>(key:K,value:(typeof blank)[K])=>setForm(v=>({...v,[key]:value}));
@@ -84,6 +88,18 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
   setBusy(true);const {error}=await supabase.from('products').delete().eq('id',id);
   if(error)setError(error.message);else{setMessage('Mahsulot o‘chirildi.');await load();}setBusy(false);
  };
+ const saveFreeMinimum=async()=>{
+  if(!supabase)return;setBusy(true);setError('');
+  const {error}=await supabase.from('shop_settings').upsert({setting_key:'free_delivery_minimum',numeric_value:Number(freeMinimum),updated_at:new Date().toISOString()},{onConflict:'setting_key'});
+  if(error)setError(error.message);else setMessage('Bepul yetkazib berish chegarasi saqlandi.');setBusy(false);
+ };
+ const saveDeliveryFee=async(order:OrderRow)=>{
+  if(!supabase)return;const fee=Math.max(0,Number(deliveryDrafts[order.id]||0));const subtotal=Number(order.subtotal??order.total);const finalFee=subtotal>=Number(freeMinimum)?0:fee;
+  setBusy(true);setError('');
+  const {error}=await supabase.from('orders').update({delivery_fee:finalFee,total:subtotal+finalFee}).eq('id',order.id);
+  if(error)setError(error.message);else{setMessage('Yetkazib berish narxi saqlandi.');await load();}setBusy(false);
+ };
+ const orderStatus:Record<string,string>={new:'Yangi',confirmed:'Qabul qilindi',preparing:'Tayyorlanmoqda',delivering:'Yo‘lda',completed:'Yetkazildi',cancelled:'Bekor qilindi'};
  const roots=categories.filter(c=>!c.parent_id);
  const children=(id:string)=>categories.filter(c=>c.parent_id===id);
  const categoryLabel=(id:string|null)=>categories.find(c=>c.id===id)?.name_uz||'Kategoriya tanlanmagan';
@@ -115,6 +131,20 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
     <label className="admin-active"><input type="checkbox" checked={form.is_active} onChange={e=>set('is_active',e.target.checked)}/> Saytda ko‘rsatish</label>
     <button className="primary-button" disabled={busy}><Save size={16}/>{busy?'Saqlanmoqda…':editing?'O‘zgarishlarni saqlash':'Mahsulotni qo‘shish'}</button>
    </form>
+  </div>
+  <div className="admin-card">
+   <div className="admin-card-title"><h3><Truck size={16}/> Yetkazib berish sozlamalari</h3></div>
+   <label className="admin-muted">Qaysi summadan boshlab yetkazib berish bepul? (so‘m)<input type="number" min="0" value={freeMinimum} onChange={e=>setFreeMinimum(e.target.value)}/></label>
+   <button className="primary-button" onClick={()=>void saveFreeMinimum()} disabled={busy}>Chegarani saqlash</button>
+  </div>
+  <div className="admin-card">
+   <div className="admin-card-title"><h3><ClipboardList size={16}/> Buyurtmalar va yetkazib berish</h3><span className="admin-muted">{orders.length} ta</span></div>
+   {orders.length===0?<p className="admin-muted">Hozircha buyurtmalar yo‘q.</p>:<div className="admin-products">{orders.map(order=>{const subtotal=Number(order.subtotal??order.total);const free=subtotal>=Number(freeMinimum);return <div className="admin-order" key={order.id}>
+    <div className="admin-product-info"><strong>Buyurtma #{order.order_number||order.id.slice(0,8)} · {orderStatus[order.status]||order.status}</strong><small>{order.customer_name} · {order.customer_phone}</small><small>{order.delivery_address}</small>{(order.order_items||[]).map((item,i)=><small key={i}>{item.product_name} × {item.quantity} — {Number(item.line_total).toLocaleString('uz-UZ')} so‘m</small>)}</div>
+    <div className="admin-delivery-row"><span>Mahsulotlar: {subtotal.toLocaleString('uz-UZ')} so‘m</span><label>Yetkazib berish (so‘m)<input type="number" min="0" value={free?'0':deliveryDrafts[order.id]??'0'} disabled={free} onChange={e=>setDeliveryDrafts(v=>({...v,[order.id]:e.target.value}))}/></label></div>
+    <div className="admin-delivery-row"><strong>Jami: {(subtotal+(free?0:Number(deliveryDrafts[order.id]||0))).toLocaleString('uz-UZ')} so‘m</strong><button className="primary-button" onClick={()=>void saveDeliveryFee(order)} disabled={busy}>Narxni saqlash</button></div>
+    {free&&<small className="admin-muted">Minimal summa bajarilgan — yetkazib berish bepul.</small>}
+   </div>})}</div>}
   </div>
   <div className="admin-card"><h3>Mahsulotlar ro‘yxati (A–Я)</h3>{products.length===0?<p className="admin-muted">Hozircha mahsulot yo‘q.</p>:<div className="admin-products">{products.map(p=><div className="admin-product" key={p.id}>{p.image_url?<img src={p.image_url} alt=""/>:<div className="admin-no-image">🧴</div>}<div className="admin-product-info"><strong>{p.name_ru||p.name_uz}</strong><small>{categoryLabel(p.category_id)} · {Number(p.retail_price).toLocaleString('uz-UZ')} so‘m</small><small>{p.is_active?'Saytda ko‘rinadi':'Yashirilgan'}</small></div><button className="icon-button" onClick={()=>edit(p)} aria-label="Tahrirlash"><Pencil size={16}/></button><button className="icon-button danger-button" onClick={()=>void remove(p.id)} aria-label="O‘chirish"><Trash2 size={16}/></button></div>)}</div>}</div>
  </section>;
