@@ -194,3 +194,7 @@ button{ -webkit-tap-highlight-color:transparent; }
 .admin-delivery-row input{width:105px;border:1px solid #e4ebe4;border-radius:9px;padding:8px;font:inherit}
 .admin-delivery-row .primary-button{padding:9px 11px;white-space:nowrap}
 .admin-card>label.admin-muted input{display:block;width:100%;margin:7px 0 10px;border:1px solid #e4ebe4;background:#fff;border-radius:10px;padding:10px;color:#263d2e}
+
+
+.webhook-info{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding:10px;border-radius:12px;background:#f1f6f1;overflow-wrap:anywhere}
+.webhook-info small{font-size:9px;color:#536b5b}
