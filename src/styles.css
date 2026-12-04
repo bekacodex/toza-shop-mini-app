@@ -186,3 +186,11 @@ button{ -webkit-tap-highlight-color:transparent; }
 .map-picker-actions span{font-size:9px;color:#718276}
 .map-picker-actions .primary-button{padding:11px 14px}
 @media(min-width:600px){.map-picker-overlay{align-items:center}.map-picker-sheet{border-radius:23px}}
+
+
+.admin-order{display:flex;flex-direction:column;gap:8px;border-top:1px solid #edf1ed;padding:12px 0}
+.admin-delivery-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:#536b5b}
+.admin-delivery-row label{display:flex;align-items:center;gap:7px;font-size:9px}
+.admin-delivery-row input{width:105px;border:1px solid #e4ebe4;border-radius:9px;padding:8px;font:inherit}
+.admin-delivery-row .primary-button{padding:9px 11px;white-space:nowrap}
+.admin-card>label.admin-muted input{display:block;width:100%;margin:7px 0 10px;border:1px solid #e4ebe4;background:#fff;border-radius:10px;padding:10px;color:#263d2e}
