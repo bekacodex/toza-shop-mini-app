@@ -9,7 +9,7 @@ type OrderRow={id:string;order_number:number;customer_name:string;customer_phone
 const blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
 export default function AdminPanel({onBack}:{onBack:()=>void}){
  const [categories,setCategories]=useState<Category[]>([]);
- const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');const [campaignKind,setCampaignKind]=useState<'new_products'|'promotions'>('new_products');const [campaignMessage,setCampaignMessage]=useState('');const [campaignPhotoUrl,setCampaignPhotoUrl]=useState('');const [campaignProductUrl,setCampaignProductUrl]=useState('');const [campaignBusy,setCampaignBusy]=useState(false);const [campaignResult,setCampaignResult]=useState('');
+ const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');const [campaignKind,setCampaignKind]=useState<'new_products'|'promotions'>('new_products');const [campaignMessage,setCampaignMessage]=useState('');const [campaignPhotoUrl,setCampaignPhotoUrl]=useState('');const [campaignProductUrl,setCampaignProductUrl]=useState('');const [campaignBusy,setCampaignBusy]=useState(false);const [campaignResult,setCampaignResult]=useState('');const [webhookInfo,setWebhookInfo]=useState<any>(null);const [webhookBusy,setWebhookBusy]=useState(false);
  const [form,setForm]=useState(blank);
  const [editing,setEditing]=useState<string|null>(null);
  const [image,setImage]=useState<File|null>(null);
@@ -101,6 +101,19 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
   if(error)setError(error.message);else{setMessage('Yetkazib berish narxi saqlandi. Mijozga Telegram xabari yuborildi.');await load();}setBusy(false);
  };
  const orderStatus:Record<string,string>={new:'Yangi',confirmed:'Qabul qilindi',preparing:'Tayyorlanmoqda',delivering:'Yo‘lda',completed:'Yetkazildi',cancelled:'Bekor qilindi'};
+ const checkWebhook=async()=>{
+  if(!supabase)return;setWebhookBusy(true);setError('');
+  const {data,error}=await supabase.functions.invoke('telegram-webhook-control',{body:{action:'info'}});
+  if(error)setError(error.message);else setWebhookInfo(data.result);
+  setWebhookBusy(false);
+ };
+ const activateWebhook=async()=>{
+  if(!supabase||!confirm('Diqqat! Bu amal botning hozirgi webhook manzilini yangi TOZA SHOP webhook manziliga almashtiradi. Davom etasizmi?'))return;
+  setWebhookBusy(true);setError('');
+  const {data,error}=await supabase.functions.invoke('telegram-webhook-control',{body:{action:'set'}});
+  if(error)setError(error.message);else{setMessage('Telegram webhook ulandi.');setWebhookInfo(data.result);}
+  setWebhookBusy(false);
+ };
  const sendCampaign=async()=>{
   if(!supabase||!campaignMessage.trim())return;
   setCampaignBusy(true);setCampaignResult('');setError('');
@@ -140,6 +153,12 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
     <label className="admin-active"><input type="checkbox" checked={form.is_active} onChange={e=>set('is_active',e.target.checked)}/> Saytda ko‘rsatish</label>
     <button className="primary-button" disabled={busy}><Save size={16}/>{busy?'Saqlanmoqda…':editing?'O‘zgarishlarni saqlash':'Mahsulotni qo‘shish'}</button>
    </form>
+  </div>
+  <div className="admin-card">
+   <div className="admin-card-title"><h3>Telegram bot ulanishi</h3></div>
+   <p className="admin-muted">Avval webhook holatini tekshiring. Yangi webhookni ulash eski bot webhookini almashtiradi.</p>
+   <div className="address-tools"><button type="button" onClick={()=>void checkWebhook()} disabled={webhookBusy}>Holatini tekshirish</button><button type="button" className="primary-button" onClick={()=>void activateWebhook()} disabled={webhookBusy}>Yangi webhookni ulash</button></div>
+   {webhookInfo&&<div className="webhook-info"><small>Hozirgi URL: {webhookInfo.url||'Ulanmagan'}</small><small>Kutilayotgan xabarlar: {webhookInfo.pending_update_count??0}</small>{webhookInfo.last_error_message&&<small className="auth-error">Oxirgi xatolik: {webhookInfo.last_error_message}</small>}</div>}
   </div>
   <div className="admin-card">
    <div className="admin-card-title"><h3>Telegram xabarnoma</h3><span className="admin-muted">Faqat rozilik bergan mijozlarga</span></div>
