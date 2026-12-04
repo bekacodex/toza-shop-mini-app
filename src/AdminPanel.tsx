@@ -95,10 +95,10 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
   if(error)setError(error.message);else setMessage('Bepul yetkazib berish chegarasi saqlandi.');setBusy(false);
  };
  const saveDeliveryFee=async(order:OrderRow)=>{
-  if(!supabase)return;const fee=Math.max(0,Number(deliveryDrafts[order.id]||0));const subtotal=Number(order.subtotal??order.total);const finalFee=subtotal>=Number(freeMinimum)?0:fee;
+  if(!supabase)return;const fee=Math.max(0,Number(deliveryDrafts[order.id]||0));
   setBusy(true);setError('');
-  const {error}=await supabase.from('orders').update({delivery_fee:finalFee,total:subtotal+finalFee}).eq('id',order.id);
-  if(error)setError(error.message);else{setMessage('Yetkazib berish narxi saqlandi.');await load();}setBusy(false);
+  const {data,error}=await supabase.functions.invoke('set-delivery-fee',{body:{order_id:order.id,delivery_fee:fee}});
+  if(error)setError(error.message);else{setMessage('Yetkazib berish narxi saqlandi. Mijozga Telegram xabari yuborildi.');await load();}setBusy(false);
  };
  const orderStatus:Record<string,string>={new:'Yangi',confirmed:'Qabul qilindi',preparing:'Tayyorlanmoqda',delivering:'Yo‘lda',completed:'Yetkazildi',cancelled:'Bekor qilindi'};
  const sendCampaign=async()=>{
