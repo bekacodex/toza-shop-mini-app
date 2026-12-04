@@ -63,6 +63,8 @@ Deno.serve(async (req) => {
       });
     }
 
+    const { data: customerProfile } = await admin.from("profiles").select("telegram_id").eq("id", order.customer_id).maybeSingle();
+
     const { data: items, error: itemsError } = await admin
       .from("order_items")
       .select("product_name,quantity,unit_price,line_total")
@@ -80,7 +82,7 @@ Deno.serve(async (req) => {
     const message = [
       "🛍 <b>YANGI BUYURTMA — TOZA SHOP</b>",
       `🧾 Buyurtma: <b>#${orderLabel}</b>`,
-      `🆔 Mijoz ID: <code>${escapeHtml(order.customer_id)}</code>`,
+      `🆔 Mijoz ID: <code>${escapeHtml(customerProfile?.telegram_id ?? order.customer_id)}</code>`,
       `👤 Mijoz: ${escapeHtml(order.customer_name)}`,
       `📞 Telefon: ${escapeHtml(order.customer_phone)}`,
       `📍 Manzil: ${escapeHtml(order.delivery_address)}`,
