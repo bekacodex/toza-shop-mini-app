@@ -111,7 +111,7 @@ export default function AdminPanel({onBack}:{onBack:()=>void}){
   if(!supabase||!confirm('Diqqat! Bu amal botning hozirgi webhook manzilini yangi TOZA SHOP webhook manziliga almashtiradi. Davom etasizmi?'))return;
   setWebhookBusy(true);setError('');
   const {data,error}=await supabase.functions.invoke('telegram-webhook-control',{body:{action:'set'}});
-  if(error)setError(error.message);else{setMessage('Telegram webhook ulandi.');setWebhookInfo(data.result);}
+  if(error)setError(error.message);else{setMessage('Telegram webhook ulandi.');const {data:info}=await supabase.functions.invoke('telegram-webhook-control',{body:{action:'info'}});if(info?.result)setWebhookInfo(info.result);}
   setWebhookBusy(false);
  };
  const sendCampaign=async()=>{
