@@ -15,6 +15,8 @@ Deno.serve(async(req)=>{
     const anonKey=Deno.env.get("SUPABASE_ANON_KEY");
     const serviceRoleKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
+    const contactUrl=Deno.env.get("TOZA_SHOP_CONTACT_URL")||"";
+    const channelUrl=Deno.env.get("TOZA_SHOP_CHANNEL_URL")||"";
     if(!supabaseUrl||!anonKey||!serviceRoleKey||!botToken)throw new Error("Server secrets are not configured.");
     const authHeader=req.headers.get("Authorization");
     if(!authHeader)return new Response(JSON.stringify({error:"Unauthorized"}),{status:401,headers:{...corsHeaders,"Content-Type":"application/json"}});
@@ -38,7 +40,11 @@ Deno.serve(async(req)=>{
     const {data:customers,error:customersError}=await admin.from("profiles").select("telegram_id").in("id",ids).not("telegram_id","is",null);
     if(customersError)throw customersError;
     let sent=0,failed=0;
-    const replyMarkup=product_url?{inline_keyboard:[[{text:"🛍 Mahsulotni ko‘rish",url:product_url}]]}:undefined;
+    const buttons:Record<string,string>[]=[];
+    if(product_url)buttons.push({text:"🛍 Mahsulotni ko‘rish",url:product_url});
+    if(contactUrl)buttons.push({text:"☎️ Biz bilan bog‘lanish",url:contactUrl});
+    if(channelUrl)buttons.push({text:"📣 TOZA SHOP kanali",url:channelUrl});
+    const replyMarkup=buttons.length?{inline_keyboard:buttons.map(button=>[button])}:undefined;
     for(const customer of customers||[]){
       const chatId=customer.telegram_id;
       if(!chatId)continue;
