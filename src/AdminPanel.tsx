@@ -5,7 +5,8 @@ import { ArrowLeft, Plus, Pencil, Trash2, ImagePlus, Save, X, FolderPlus, Truck,
 
 type Category={id:string;name_uz:string;parent_id:string|null;code?:string|null};
 type ProductRow={id:string;name_uz:string;name_ru:string;name_en:string;category_id:string|null;size:string;retail_price:number;old_price:number|null;image_url:string|null;is_active:boolean;product_wholesale_prices?:{wholesale_price:number}[]};
-type OrderRow={id:string;order_number:number;customer_name:string;customer_phone:string;delivery_address:string;subtotal:number|null;delivery_fee:number;total:number;status:string;created_at:string;order_items:{product_name:string;quantity:number;unit_price:number;line_total:number}[]};\nconst blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
+type OrderRow={id:string;order_number:number;customer_name:string;customer_phone:string;delivery_address:string;subtotal:number|null;delivery_fee:number;total:number;status:string;created_at:string;order_items:{product_name:string;quantity:number;unit_price:number;line_total:number}[]};
+const blank={name:'',category_id:'',size:'',retail_price:'',old_price:'',wholesale_price:'',is_active:true};
 export default function AdminPanel({onBack}:{onBack:()=>void}){
  const [categories,setCategories]=useState<Category[]>([]);
  const [products,setProducts]=useState<ProductRow[]>([]);const [orders,setOrders]=useState<OrderRow[]>([]);const [deliveryDrafts,setDeliveryDrafts]=useState<Record<string,string>>({});const [freeMinimum,setFreeMinimum]=useState('200000');
