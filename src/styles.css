@@ -119,3 +119,18 @@ h1,h2,h3,.brand,.hero-cta,.primary-button{
   letter-spacing:-.035em;
 }
 button{ -webkit-tap-highlight-color:transparent; }
+
+
+/* Functional controls: product favorites and profile list */
+.product-image{position:relative}
+.favorite-button{position:absolute;top:9px;left:9px;width:29px;height:29px;border:1px solid #ffffffc9;border-radius:50%;display:grid;place-items:center;background:#ffffffd9;color:#6f8575;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2}
+.favorite-button.active{color:#d94b54;background:#fff}
+.wholesale-hint{display:block;margin-top:3px;color:#53745e;font-size:9px;font-weight:650}
+.profile-favorites{width:min(100%,380px);margin-top:18px;text-align:left;background:#ffffffb8;border:1px solid #fff;border-radius:17px;padding:13px}
+.profile-favorites h3{display:flex;align-items:center;gap:7px;margin:0 0 10px;font-size:12px;color:#254d34}
+.profile-favorites>small{font-size:10px;color:#718276}
+.favorite-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1ed}
+.favorite-row img,.favorite-row>span{width:38px;height:38px;object-fit:cover;border-radius:10px;background:#eaf2eb;display:grid;place-items:center;flex-shrink:0}
+.favorite-row strong{flex:1;min-width:0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.favorite-row small{font-size:9px;color:#315d40;white-space:nowrap}
+.favorite-row .icon-button{width:28px;height:28px;min-width:28px}
