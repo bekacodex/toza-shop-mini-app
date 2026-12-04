@@ -104,6 +104,23 @@ Deno.serve(async (req) => {
             reply_markup: { inline_keyboard: links() },
           });
         }
+        if (callback.message) {
+          const button = (status: string, label: string) => ({
+            text: (status === nextStatus ? "✓ " : "") + label,
+            callback_data: `status|${order.id}|${status}`,
+          });
+          await api("editMessageReplyMarkup", {
+            chat_id: callback.message.chat.id,
+            message_id: callback.message.message_id,
+            reply_markup: {
+              inline_keyboard: [
+                [button("confirmed", "🟡 Qabul qilindi"), button("preparing", "📦 Tayyorlanmoqda")],
+                [button("delivering", "🚚 Yo‘lga chiqdi"), button("completed", "✅ Yetkazildi")],
+                [button("cancelled", "❌ Bekor qilindi")],
+              ],
+            },
+          });
+        }
         await api("answerCallbackQuery", { callback_query_id: callback.id, text: `Status: ${statusLabels[nextStatus]}` });
       }
       return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json" } });
