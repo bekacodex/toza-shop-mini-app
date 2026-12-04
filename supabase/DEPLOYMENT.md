@@ -19,8 +19,9 @@ Deploy or update these functions from the matching folders:
 - `notify-order` (update the existing deployed function)
 - `send-campaign`
 - `set-delivery-fee`
+- `telegram-webhook-control`
 
-The Telegram webhook and Telegram auth endpoints validate their own requests. The campaign function requires a signed-in administrator.
+The Telegram webhook and Telegram auth endpoints validate their own requests. Campaign, delivery-fee and webhook-control functions require a signed-in administrator.
 
 ## Supabase function secrets
 
