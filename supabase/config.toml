@@ -11,3 +11,6 @@ verify_jwt = true
 
 [functions.set-delivery-fee]
 verify_jwt = true
+
+[functions.telegram-webhook-control]
+verify_jwt = true
