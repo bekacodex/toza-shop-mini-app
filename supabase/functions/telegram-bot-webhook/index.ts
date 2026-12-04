@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
             chat_id: customer.telegram_id,
             text: `🛍 <b>TOZA SHOP — Buyurtma #${order.order_number || order.id.slice(0, 8)}</b>\nYangi status: <b>${statusLabels[nextStatus]}</b>`,
             parse_mode: "HTML",
-            reply_markup: { inline_keyboard: links() },
+            ...(links().length ? { reply_markup: { inline_keyboard: links() } } : {}),
           });
         }
         if (callback.message) {
