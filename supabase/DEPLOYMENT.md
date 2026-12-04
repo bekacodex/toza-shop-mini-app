@@ -17,7 +17,7 @@ Deploy or update these functions from the matching folders:
 - `telegram-auth`
 - `telegram-bot-webhook`
 - `notify-order` (update the existing deployed function)
-- `send-campaign`
+- `send-campaign`\n- `set-delivery-fee`
 
 The Telegram webhook and Telegram auth endpoints validate their own requests. The campaign function requires a signed-in administrator.
 
