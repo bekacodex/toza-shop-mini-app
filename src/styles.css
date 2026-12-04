@@ -198,3 +198,5 @@ button{ -webkit-tap-highlight-color:transparent; }
 
 .webhook-info{display:flex;flex-direction:column;gap:5px;margin-top:10px;padding:10px;border-radius:12px;background:#f1f6f1;overflow-wrap:anywhere}
 .webhook-info small{font-size:9px;color:#536b5b}
+
+.product-info .price-line strong{font-size:13px}
