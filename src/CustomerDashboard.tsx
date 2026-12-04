@@ -38,11 +38,11 @@ export default function CustomerDashboard({userId}:{userId:string}){
  useEffect(()=>{void load();},[userId]);
  const resetAddress=()=>{setEditing(null);setTitle('Uy');setAddressText('');setPoint(null);setIsDefault(false);};
  const saveAddress=async()=>{
-  if(!supabase||!addressText.trim())return;
+  if(!supabase||(!addressText.trim()&&!point))return;
   setBusy(true);setError('');setMessage('');
   try{
    if(isDefault){const {error}=await supabase.from('customer_addresses').update({is_default:false}).eq('customer_id',userId);if(error)throw error;}
-   const payload={customer_id:userId,title:title.trim()||'Manzil',address_text:addressText.trim(),latitude:point?.latitude??null,longitude:point?.longitude??null,is_default:isDefault};
+   const payload={customer_id:userId,title:title.trim()||'Manzil',address_text:addressText.trim()||(point?'Xaritada belgilangan joy':''),latitude:point?.latitude??null,longitude:point?.longitude??null,is_default:isDefault};
    const result=editing
     ?await supabase.from('customer_addresses').update(payload).eq('id',editing).eq('customer_id',userId)
     :await supabase.from('customer_addresses').insert(payload);
@@ -74,7 +74,7 @@ export default function CustomerDashboard({userId}:{userId:string}){
     <div className="address-tools"><button type="button" onClick={useCurrentLocation} disabled={busy}><LocateFixed size={15}/> Turgan joyim</button><button type="button" onClick={()=>setShowMap(true)}><MapPin size={15}/> Xaritadan belgilash</button></div>
     {point&&<small className="location-coords">{point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}</small>}
     <label className="default-address"><input type="checkbox" checked={isDefault} onChange={e=>setIsDefault(e.target.checked)}/> Asosiy manzil qilish</label>
-    <div className="address-tools"><button type="button" className="primary-button" onClick={saveAddress} disabled={busy||!addressText.trim()}><Save size={15}/>{busy?'Saqlanmoqda…':'Manzilni saqlash'}</button>{editing&&<button type="button" onClick={resetAddress}><X size={15}/> Bekor qilish</button>}</div>
+    <div className="address-tools"><button type="button" className="primary-button" onClick={saveAddress} disabled={busy||(!addressText.trim()&&!point)}><Save size={15}/>{busy?'Saqlanmoqda…':'Manzilni saqlash'}</button>{editing&&<button type="button" onClick={resetAddress}><X size={15}/> Bekor qilish</button>}</div>
    </div>
    <div className="saved-addresses">{addresses.map(a=><div className="saved-address" key={a.id}><div><strong>{a.title}{a.is_default?' · Asosiy':''}</strong><p>{a.address_text}</p>{a.latitude!=null&&a.longitude!=null&&<a href={'https://maps.google.com/?q='+a.latitude+','+a.longitude} target="_blank" rel="noreferrer">Xaritada ochish</a>}</div><button className="icon-button" onClick={()=>editAddress(a)}><Pencil size={15}/></button><button className="icon-button danger-button" onClick={()=>void deleteAddress(a.id)}><Trash2 size={15}/></button></div>)}</div>
   </section>
