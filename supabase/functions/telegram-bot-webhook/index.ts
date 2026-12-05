@@ -194,6 +194,10 @@ Deno.serve(async (req) => {
     await sendWelcome(message.chat.id, telegramUser, false);
     return new Response(JSON.stringify({ ok: true }));
   } catch (error) {
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Unexpected error" }), { status: 400 });
+    console.error("TOZA SHOP WEBHOOK ERROR:", error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    );
   }
 });
