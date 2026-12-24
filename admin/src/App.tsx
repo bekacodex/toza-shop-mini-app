@@ -108,6 +108,11 @@ export default function App() {
     if (data.user) await verifyAdmin(data.user);
   };
   const signOut = async () => { await supabase?.auth.signOut(); setUser(null); setPage('overview'); };
+  const updateOrderStatus = async (id: string, status: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+    if (error) setDataError(error.message); else await loadData();
+  };
 
   const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
   const todayRevenue = todayOrders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0);
@@ -131,7 +136,7 @@ export default function App() {
     { label: 'Mahsulotlar', value: String(products.length), note: 'Katalogdagi jami mahsulotlar', icon: Boxes, tone: 'violet' },
   ];
 
-  const tableOrders = (rows: Order[]) => <div className="table-wrap"><table><thead><tr><th>BUYURTMA</th><th>MIJOZ</th><th>SANA</th><th>SUMMA</th><th>HOLATI</th></tr></thead><tbody>{rows.map(o => <tr key={o.id}><td><strong>#{o.order_number || o.id.slice(0, 8)}</strong></td><td><div className="cell-main">{o.customer_name}</div><div className="cell-sub">{o.customer_phone}</div></td><td>{date(o.created_at)}</td><td className="amount">{money(Number(o.total))}</td><td><span className={'status status-' + o.status}>{statusLabel[o.status] || o.status}</span></td></tr>)}</tbody></table>{rows.length === 0 && <div className="empty-state">Hozircha buyurtmalar mavjud emas.</div>}</div>;
+  const tableOrders = (rows: Order[]) => <div className="table-wrap"><table><thead><tr><th>BUYURTMA</th><th>MIJOZ</th><th>SANA</th><th>SUMMA</th><th>HOLATI</th></tr></thead><tbody>{rows.map(o => <tr key={o.id}><td><strong>#{o.order_number || o.id.slice(0, 8)}</strong></td><td><div className="cell-main">{o.customer_name}</div><div className="cell-sub">{o.customer_phone}</div></td><td>{date(o.created_at)}</td><td className="amount">{money(Number(o.total))}</td><td><select value={o.status} onChange={e => void updateOrderStatus(o.id, e.target.value)}>{Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td></tr>)}</tbody></table>{rows.length === 0 && <div className="empty-state">Hozircha buyurtmalar mavjud emas.</div>}</div>;
 
   const content = () => {
     if (page === 'overview') return <>
