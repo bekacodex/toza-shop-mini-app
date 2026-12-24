@@ -5,7 +5,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, ChartNoAxesCombined,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, CreditCard,
   FolderTree, LayoutDashboard, LogOut, Menu, Package, RefreshCw, Search,
-  Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X,
+  Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X, Plus, Pencil, Trash2, Save,
 } from 'lucide-react';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -47,6 +47,13 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
   const [profileName, setProfileName] = useState('Administrator');
+  const [productFormOpen, setProductFormOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<string | null>(null);
+  const [productDraft, setProductDraft] = useState({ name_uz: '', name_ru: '', size: '', retail_price: '', old_price: '', image_url: '', category_id: '', is_active: true });
+  const [categoryFormOpen, setCategoryFormOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<string | null>(null);
+  const [categoryDraft, setCategoryDraft] = useState({ name_uz: '', parent_id: '' });
+  const [actionMessage, setActionMessage] = useState('');
 
   useEffect(() => {
     if (!supabase) { setChecking(false); return; }
@@ -113,6 +120,21 @@ export default function App() {
     const { error } = await supabase.from('orders').update({ status }).eq('id', id);
     if (error) setDataError(error.message); else await loadData();
   };
+
+  const saveProduct = async (e: FormEvent) => {
+    e.preventDefault(); if (!supabase) return;
+    const payload = { name_uz: productDraft.name_uz.trim(), name_ru: productDraft.name_ru.trim() || productDraft.name_uz.trim(), name_en: productDraft.name_uz.trim(), size: productDraft.size.trim(), retail_price: Number(productDraft.retail_price), old_price: productDraft.old_price === '' ? null : Number(productDraft.old_price), image_url: productDraft.image_url.trim() || null, category_id: productDraft.category_id || null, is_active: productDraft.is_active, stock_quantity: 0 };
+    const result = editingProduct ? await supabase.from('products').update(payload).eq('id', editingProduct) : await supabase.from('products').insert(payload);
+    if (result.error) setDataError(result.error.message); else { setActionMessage('Mahsulot saqlandi.'); setProductFormOpen(false); setEditingProduct(null); setProductDraft({ name_uz: '', name_ru: '', size: '', retail_price: '', old_price: '', image_url: '', category_id: '', is_active: true }); await loadData(); }
+  };
+  const removeProduct = async (id: string) => { if (!supabase || !window.confirm('Mahsulotni o‘chirasizmi?')) return; const { error } = await supabase.from('products').delete().eq('id', id); if (error) setDataError(error.message); else { setActionMessage('Mahsulot o‘chirildi.'); await loadData(); } };
+  const saveCategory = async (e: FormEvent) => {
+    e.preventDefault(); if (!supabase) return;
+    const payload = { name_uz: categoryDraft.name_uz.trim(), name_ru: categoryDraft.name_uz.trim(), name_en: categoryDraft.name_uz.trim(), parent_id: categoryDraft.parent_id || null };
+    const result = editingCategory ? await supabase.from('categories').update(payload).eq('id', editingCategory) : await supabase.from('categories').insert({ ...payload, sort_order: categories.length });
+    if (result.error) setDataError(result.error.message); else { setActionMessage('Kategoriya saqlandi.'); setCategoryFormOpen(false); setEditingCategory(null); setCategoryDraft({ name_uz: '', parent_id: '' }); await loadData(); }
+  };
+  const removeCategory = async (id: string) => { if (!supabase || !window.confirm('Kategoriyani o‘chirasizmi?')) return; const { error } = await supabase.from('categories').delete().eq('id', id); if (error) setDataError(error.message); else { setActionMessage('Kategoriya o‘chirildi.'); await loadData(); } };
 
   const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
   const todayRevenue = todayOrders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0);
