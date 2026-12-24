@@ -1,6 +1,6 @@
 # TOZA SHOP Admin
 
-Premium Apple-inspired administrator app. This is a separate Vite application inside the existing repository; the customer Mini App remains untouched.
+Premium Apple-inspired administrator app. This is a separate Vite application inside the existing repository; the customer Mini App remains a customer-only shopping and profile experience; the embedded admin panel has been removed.
 
 ## Local development
 
