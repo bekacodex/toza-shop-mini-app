@@ -91,7 +91,7 @@ export default function App() {
     setLoading(true); setDataError('');
     const [o, p, c, u] = await Promise.all([
       supabase.from('orders').select('id,order_number,customer_name,customer_phone,total,status,created_at,delivery_address').order('created_at', { ascending: false }).limit(100),
-      supabase.from('products').select('id,name_ru,name_uz,retail_price,is_active,image_url,size').order('name_ru').limit(500),
+      supabase.from('products').select('id,name_ru,name_uz,retail_price,old_price,category_id,is_active,image_url,size').order('name_ru').limit(500),
       supabase.from('categories').select('id,name_uz,code,parent_id').order('name_uz'),
       supabase.from('profiles').select('id,full_name,phone,created_at,role').eq('role', 'customer').order('created_at', { ascending: false }).limit(500),
     ]);
