@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { createClient, type User } from '@supabase/supabase-js';
+import {
+  Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, ChartNoAxesCombined,
+  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, CreditCard,
+  FolderTree, LayoutDashboard, LogOut, Menu, Package, RefreshCw, Search,
+  Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X,
+} from 'lucide-react';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+const supabase = supabaseUrl && supabaseKey
+  ? createClient(supabaseUrl, supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } })
+  : null;
+
+type Page = 'overview' | 'orders' | 'products' | 'categories' | 'customers' | 'settings';
+type Order = { id: string; order_number: number | null; customer_name: string; customer_phone: string; total: number; status: string; created_at: string; delivery_address?: string };
+type Product = { id: string; name_ru: string; name_uz: string; retail_price: number; is_active: boolean; image_url: string | null; size: string };
+type Category = { id: string; name_uz: string; code: string | null; parent_id: string | null };
+type Customer = { id: string; full_name: string; phone: string | null; created_at: string; role: string };
+const money = (n: number) => new Intl.NumberFormat('uz-UZ').format(Number(n || 0)) + ' so‘m';
+const date = (s: string) => new Intl.DateTimeFormat('uz-UZ', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
+const statusLabel: Record<string, string> = { new: 'Yangi', confirmed: 'Qabul qilindi', preparing: 'Tayyorlanmoqda', delivering: 'Yetkazilmoqda', completed: 'Yakunlandi', cancelled: 'Bekor qilindi' };
+const nav: { id: Page; label: string; icon: typeof LayoutDashboard; group: string }[] = [
+  { id: 'overview', label: 'Umumiy ko‘rinish', icon: LayoutDashboard, group: 'ISH JARAYONI' },
+  { id: 'orders', label: 'Buyurtmalar', icon: ShoppingBag, group: 'ISH JARAYONI' },
+  { id: 'products', label: 'Mahsulotlar', icon: Package, group: 'KATALOG' },
+  { id: 'categories', label: 'Kategoriyalar', icon: FolderTree, group: 'KATALOG' },
+  { id: 'customers', label: 'Mijozlar', icon: Users, group: 'BOSHQARUV' },
+  { id: 'settings', label: 'Sozlamalar', icon: Settings, group: 'BOSHQARUV' },
+];
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [page, setPage] = useState<Page>('overview');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [dataError, setDataError] = useState('');
+  const [search, setSearch] = useState('');
+  const [mobileNav, setMobileNav] = useState(false);
+  const [profileName, setProfileName] = useState('Administrator');
+
+  useEffect(() => {
+    if (!supabase) { setChecking(false); return; }
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!alive) return;
+      if (data.session?.user) await verifyAdmin(data.session.user);
+      else setChecking(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) { setUser(null); setChecking(false); }
+      else void verifyAdmin(session.user);
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  const verifyAdmin = async (candidate: User) => {
+    if (!supabase) return;
+    setChecking(true);
+    const { data, error } = await supabase.from('profiles').select('full_name,role').eq('id', candidate.id).maybeSingle();
+    if (error || data?.role !== 'admin') {
+      await supabase.auth.signOut();
+      setLoginError(error?.message || 'Bu hisobda administrator huquqi mavjud emas.');
+      setUser(null);
+    } else {
+      setProfileName(data.full_name || candidate.email || 'Administrator');
+      setUser(candidate);
+      setLoginError('');
+    }
+    setChecking(false);
+  };
+
+  const loadData = useCallback(async () => {
+    if (!supabase || !user) return;
+    setLoading(true); setDataError('');
+    const [o, p, c, u] = await Promise.all([
+      supabase.from('orders').select('id,order_number,customer_name,customer_phone,total,status,created_at,delivery_address').order('created_at', { ascending: false }).limit(100),
+      supabase.from('products').select('id,name_ru,name_uz,retail_price,is_active,image_url,size').order('name_ru').limit(500),
+      supabase.from('categories').select('id,name_uz,code,parent_id').order('name_uz'),
+      supabase.from('profiles').select('id,full_name,phone,created_at,role').eq('role', 'customer').order('created_at', { ascending: false }).limit(500),
+    ]);
+    const errors = [o.error, p.error, c.error, u.error].filter(Boolean);
+    if (errors.length) setDataError(errors.map(e => e?.message).join(' · '));
+    setOrders((o.data || []) as Order[]);
+    setProducts((p.data || []) as Product[]);
+    setCategories((c.data || []) as Category[]);
+    setCustomers((u.data || []) as Customer[]);
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => { void loadData(); }, [loadData]);
+
+  const signIn = async (e: FormEvent) => {
+    e.preventDefault(); setLoginError('');
+    if (!supabase) { setLoginError('Supabase sozlamalari topilmadi. admin/.env.local faylini tekshiring.'); return; }
+    setChecking(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: loginEmail.trim(), password: loginPassword });
+    if (error) { setLoginError(error.message); setChecking(false); return; }
+    if (data.user) await verifyAdmin(data.user);
+  };
+  const signOut = async () => { await supabase?.auth.signOut(); setUser(null); setPage('overview'); };
+
+  const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
+  const todayRevenue = todayOrders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const pendingOrders = orders.filter(o => ['new', 'confirmed', 'preparing'].includes(o.status)).length;
+  const filteredOrders = useMemo(() => orders.filter(o => [o.customer_name, o.customer_phone, String(o.order_number || '')].join(' ').toLowerCase().includes(search.toLowerCase())), [orders, search]);
+  const filteredProducts = useMemo(() => products.filter(p => [p.name_ru, p.name_uz].join(' ').toLowerCase().includes(search.toLowerCase())), [products, search]);
+  const filteredCustomers = useMemo(() => customers.filter(c => [c.full_name, c.phone || ''].join(' ').toLowerCase().includes(search.toLowerCase())), [customers, search]);
+
+  if (checking) return <div className="screen-center"><div className="loader" /><span>TOZA SHOP Admin yuklanmoqda</span></div>;
+  if (!user) return <main className="login-screen">
+    <div className="login-visual"><div className="login-orb orb-a" /><div className="login-orb orb-b" /><div className="login-brand"><span className="brand-symbol"><Sparkles size={22} /></span><span>TOZA<span>SHOP</span></span></div><div className="login-copy"><span className="eyebrow light">ADMINISTRATOR PLATFORMASI</span><h1>Biznesingiz<br /><em>nazorat ostida.</em></h1><p>Buyurtmalar, mahsulotlar va mijozlar — barchasi yagona boshqaruv markazida.</p></div><div className="login-bottom">TOZA SHOP UZ <span>•</span> PREMIUM MANAGEMENT</div></div>
+    <div className="login-panel"><div className="login-form-wrap"><div className="mobile-brand"><span className="brand-symbol"><Sparkles size={20} /></span> TOZA<span>SHOP</span></div><span className="eyebrow">XUSH KELIBSIZ</span><h2>Tizimga kirish</h2><p className="muted">Administrator hisobingiz orqali davom eting.</p><form onSubmit={signIn}><label>Email manzil<input type="email" autoComplete="username" placeholder="admin@example.com" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} required /></label><label>Parol<input type="password" autoComplete="current-password" placeholder="••••••••••" value={loginPassword} onChange={e => setLoginPassword(e.target.value)} required /></label>{loginError && <div className="form-error">{loginError}</div>}<button className="primary-btn full" disabled={checking}>{checking ? 'Tekshirilmoqda…' : 'Xavfsiz kirish'} <ChevronRight size={17} /></button></form><div className="secure-note"><ShieldCheck size={15} /> Himoyalangan administrator kirishi</div></div><div className="login-footer">© 2026 TOZA SHOP. Barcha huquqlar himoyalangan.</div></div>
+  </main>;
+
+  const title = nav.find(n => n.id === page)?.label || 'Umumiy ko‘rinish';
+  const groupedNav = ['ISH JARAYONI', 'KATALOG', 'BOSHQARUV'];
+  const statCards = [
+    { label: 'Bugungi savdo', value: money(todayRevenue), note: 'Bugun qabul qilingan buyurtmalar', icon: CreditCard, tone: 'green' },
+    { label: 'Buyurtmalar', value: String(todayOrders.length), note: 'Bugun kelib tushgan', icon: ShoppingBag, tone: 'blue' },
+    { label: 'Kutilayotgan', value: String(pendingOrders), note: 'Jarayonda bo‘lgan buyurtmalar', icon: Activity, tone: 'amber' },
+    { label: 'Mahsulotlar', value: String(products.length), note: 'Katalogdagi jami mahsulotlar', icon: Boxes, tone: 'violet' },
+  ];
+
+  const tableOrders = (rows: Order[]) => <div className="table-wrap"><table><thead><tr><th>BUYURTMA</th><th>MIJOZ</th><th>SANA</th><th>SUMMA</th><th>HOLATI</th></tr></thead><tbody>{rows.map(o => <tr key={o.id}><td><strong>#{o.order_number || o.id.slice(0, 8)}</strong></td><td><div className="cell-main">{o.customer_name}</div><div className="cell-sub">{o.customer_phone}</div></td><td>{date(o.created_at)}</td><td className="amount">{money(Number(o.total))}</td><td><span className={'status status-' + o.status}>{statusLabel[o.status] || o.status}</span></td></tr>)}</tbody></table>{rows.length === 0 && <div className="empty-state">Hozircha buyurtmalar mavjud emas.</div>}</div>;
+
+  const content = () => {
+    if (page === 'overview') return <>
+      <section className="welcome-card"><div><span className="eyebrow light">TOZA SHOP • BOSHqaruv markazi</span><h2>Xayrli kun, {profileName.split(' ')[0]} <span>✦</span></h2><p>Bugungi biznes holatingizni bir qarashda kuzating.</p></div><div className="welcome-art"><div className="art-ring ring-one" /><div className="art-ring ring-two" /><Sparkles size={54} strokeWidth={1.1} /></div></section>
+      <section className="stats-grid">{statCards.map(s => <article className="stat-card" key={s.label}><div className="stat-top"><span>{s.label}</span><span className={'stat-icon ' + s.tone}><s.icon size={18} /></span></div><strong>{s.value}</strong><small>{s.note}</small></article>)}</section>
+      <section className="content-grid"><article className="panel recent-panel"><div className="panel-heading"><div><h3>So‘nggi buyurtmalar</h3><p>Do‘konga kelib tushgan oxirgi buyurtmalar</p></div><button className="quiet-btn" onClick={() => setPage('orders')}>Barchasi <ChevronRight size={15} /></button></div>{tableOrders(orders.slice(0, 6))}</article><article className="panel quick-panel"><div className="panel-heading"><div><h3>Tezkor ma’lumot</h3><p>Do‘kon faoliyati</p></div><ChartNoAxesCombined size={19} /></div><div className="quick-row"><span className="quick-icon green"><Package size={17} /></span><div><strong>{products.filter(p => p.is_active).length} ta faol</strong><small>Mahsulotlar</small></div><span className="quick-value">{products.length}</span></div><div className="quick-row"><span className="quick-icon blue"><FolderTree size={17} /></span><div><strong>{categories.length} ta bo‘lim</strong><small>Kategoriyalar</small></div><span className="quick-value">{categories.filter(c => !c.parent_id).length} asosiy</span></div><div className="quick-row"><span className="quick-icon violet"><Users size={17} /></span><div><strong>{customers.length} ta mijoz</strong><small>Ro‘yxatdan o‘tgan</small></div><span className="quick-value"><ArrowUpRight size={15} /></span></div><div className="quick-tip"><Sparkles size={16} /><span>Ma’lumotlar Supabase bazasidan olinadi va yangilash tugmasi orqali qayta yuklanadi.</span></div></article></section>
+    </>;
+    if (page === 'orders') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Barcha buyurtmalar</h3><p>Oxirgi 100 ta buyurtma</p></div><span className="count-pill">{orders.length} ta</span></div>{tableOrders(filteredOrders)}</section>;
+    if (page === 'products') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Mahsulotlar katalogi</h3><p>Do‘koningizdagi barcha mahsulotlar</p></div><span className="count-pill">{filteredProducts.length} ta</span></div><div className="table-wrap"><table><thead><tr><th>MAHSULOT</th><th>HAJMI</th><th>NARXI</th><th>HOLATI</th></tr></thead><tbody>{filteredProducts.map(p => <tr key={p.id}><td><div className="product-cell">{p.image_url ? <img src={p.image_url} alt="" /> : <span className="product-placeholder"><Package size={17} /></span>}<div><strong>{p.name_ru || p.name_uz}</strong><small>{p.name_uz}</small></div></div></td><td>{p.size || '—'}</td><td className="amount">{money(Number(p.retail_price))}</td><td><span className={'status ' + (p.is_active ? 'status-completed' : 'status-cancelled')}>{p.is_active ? 'Faol' : 'Yashirilgan'}</span></td></tr>)}</tbody></table>{filteredProducts.length === 0 && <div className="empty-state">Mahsulot topilmadi.</div>}</div></section>;
+    if (page === 'categories') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Kategoriyalar</h3><p>Mahsulotlar bo‘limlari va ichki kategoriyalar</p></div><span className="count-pill">{categories.length} ta</span></div><div className="category-list">{categories.filter(c => !c.parent_id).map(root => <div className="category-group" key={root.id}><div className="category-root"><FolderTree size={18} /><strong>{root.name_uz}</strong><span>{categories.filter(c => c.parent_id === root.id).length} ta ichki bo‘lim</span></div>{categories.filter(c => c.parent_id === root.id).map(child => <div className="category-child" key={child.id}><span>↳</span>{child.name_uz}</div>)}</div>)}</div></section>;
+    if (page === 'customers') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Mijozlar</h3><p>Ro‘yxatdan o‘tgan mijozlar</p></div><span className="count-pill">{filteredCustomers.length} ta</span></div><div className="table-wrap"><table><thead><tr><th>MIJOZ</th><th>TELEFON</th><th>RO‘YXATDAN O‘TGAN</th></tr></thead><tbody>{filteredCustomers.map(c => <tr key={c.id}><td><div className="customer-cell"><span>{(c.full_name || 'M').slice(0, 1).toUpperCase()}</span><strong>{c.full_name || 'Ismsiz mijoz'}</strong></div></td><td>{c.phone || '—'}</td><td>{c.created_at ? date(c.created_at) : '—'}</td></tr>)}</tbody></table>{filteredCustomers.length === 0 && <div className="empty-state">Mijoz topilmadi.</div>}</div></section>;
+    return <section className="panel page-panel settings-panel"><div className="panel-heading"><div><h3>Tizim sozlamalari</h3><p>Administrator muhiti va ulanishlar</p></div><Settings size={20} /></div><div className="setting-row"><div><strong>Ma’lumotlar bazasi</strong><small>Supabase loyihasiga ulanish</small></div><span className="connection"><i /> Ulangan</span></div><div className="setting-row"><div><strong>Administrator</strong><small>{user.email}</small></div><span className="role-pill"><ShieldCheck size={14} /> Admin</span></div><div className="setting-row"><div><strong>Interfeys</strong><small>Premium Apple uslubi · O‘zbek tili</small></div><span className="count-pill">v0.1.0</span></div><div className="settings-note"><CircleHelp size={17} /><p>Bu mustaqil admin ilovasi mavjud Mini App bilan bir xil Supabase loyihasidan foydalanadi. Xavfsizlik RLS siyosatlari va administrator roli orqali ta’minlanadi.</p></div></section>;
+  };
+
+  return <div className="admin-shell">
+    {mobileNav && <button className="mobile-scrim" aria-label="Menyuni yopish" onClick={() => setMobileNav(false)} />}
+    <aside className={'sidebar ' + (mobileNav ? 'sidebar-open' : '')}><div className="sidebar-brand"><span className="brand-symbol"><Sparkles size={20} /></span><span>TOZA<span>SHOP</span><small>ADMIN</small></span><button className="sidebar-close" onClick={() => setMobileNav(false)}><X size={18} /></button></div><div className="workspace-switch"><span className="workspace-mark">T</span><div><strong>TOZA SHOP UZ</strong><small>Asosiy do‘kon</small></div><ChevronDown size={15} /></div><nav>{groupedNav.map(group => <div className="nav-group" key={group}><span className="nav-caption">{group}</span>{nav.filter(n => n.group === group).map(item => <button key={item.id} className={'nav-item ' + (page === item.id ? 'active' : '')} onClick={() => { setPage(item.id); setSearch(''); setMobileNav(false); }}><item.icon size={18} strokeWidth={1.8} /><span>{item.label}</span>{item.id === 'orders' && pendingOrders > 0 && <i>{pendingOrders}</i>}</button>)}</div>)}</nav><div className="sidebar-bottom"><div className="help-card"><span><CircleHelp size={17} /></span><strong>Yordam kerakmi?</strong><small>Admin tizimi bo‘yicha qo‘llanma</small></div><button className="user-card" onClick={signOut}><span className="avatar">{profileName.slice(0, 1).toUpperCase()}</span><span className="user-info"><strong>{profileName}</strong><small>Administrator</small></span><LogOut size={16} /></button></div></aside>
+    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20} /></button><div className="breadcrumbs"><span>TOZA SHOP</span><ChevronRight size={14} /><strong>{title}</strong></div></div><div className="topbar-actions"><label className="global-search"><Search size={16} /><input placeholder="Qidirish..." value={search} onChange={e => setSearch(e.target.value)} /><kbd>⌘ K</kbd></label><button className="top-icon" title="Yangilash" onClick={() => void loadData()} disabled={loading}><RefreshCw size={17} className={loading ? 'spin' : ''} /></button><button className="top-icon notification" title="Bildirishnomalar"><Bell size={17} /><i /></button><span className="top-divider" /><span className="top-avatar">{profileName.slice(0, 1).toUpperCase()}</span></div></header><div className="page-content"><div className="page-title-row"><div><span className="eyebrow">TOZA SHOP / ADMIN</span><h1>{title}</h1><p>{page === 'overview' ? 'Do‘koningizning bugungi holati va asosiy ko‘rsatkichlari.' : title + ' bo‘limini boshqarish va kuzatish.'}</p></div><div className="page-actions"><span className="live-indicator"><i /> Jonli ma’lumotlar</span><button className="refresh-btn" onClick={() => void loadData()} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : ''} /> Yangilash</button></div></div>{dataError && <div className="data-error"><ShieldCheck size={16} /> {dataError}</div>}{content()}<footer className="app-footer"><span>© 2026 TOZA SHOP UZ</span><span>Premium Admin <b>•</b> v0.1.0</span></footer></div></main>
+  </div>;
+}
