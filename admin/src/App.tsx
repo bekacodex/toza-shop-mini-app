@@ -18,7 +18,7 @@ type Page = 'overview' | 'orders' | 'products' | 'categories' | 'customers' | 's
 type Order = { id: string; order_number: number | null; customer_name: string; customer_phone: string; total: number; status: string; created_at: string; delivery_address?: string };
 type Product = { id: string; name_ru: string; name_uz: string; retail_price: number; is_active: boolean; image_url: string | null; size: string; category_id?: string | null; old_price?: number | null };
 type Category = { id: string; name_uz: string; code: string | null; parent_id: string | null };
-type Customer = { id: string; full_name: string; phone: string | null; created_at: string; role: string };
+type Customer = { id: string; telegram_id: number | null; telegram_username: string | null; full_name: string; phone: string | null; created_at: string; role: string };
 const money = (n: number) => new Intl.NumberFormat('uz-UZ').format(Number(n || 0)) + ' so‘m';
 const date = (s: string) => new Intl.DateTimeFormat('uz-UZ', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s));
 const statusLabel: Record<string, string> = { new: 'Yangi', confirmed: 'Qabul qilindi', preparing: 'Tayyorlanmoqda', delivering: 'Yetkazilmoqda', completed: 'Yakunlandi', cancelled: 'Bekor qilindi' };
@@ -89,18 +89,25 @@ export default function App() {
   const loadData = useCallback(async () => {
     if (!supabase || !user) return;
     setLoading(true); setDataError('');
-    const [o, p, c, u] = await Promise.all([
+    const [o, p, c] = await Promise.all([
       supabase.from('orders').select('id,order_number,customer_name,customer_phone,total,status,created_at,delivery_address').order('created_at', { ascending: false }).limit(100),
       supabase.from('products').select('id,name_ru,name_uz,retail_price,old_price,category_id,is_active,image_url,size').order('name_ru').limit(500),
       supabase.from('categories').select('id,name_uz,code,parent_id').order('name_uz'),
-      supabase.from('profiles').select('id,full_name,phone,created_at,role').eq('role', 'customer').order('created_at', { ascending: false }).limit(500),
     ]);
-    const errors = [o.error, p.error, c.error, u.error].filter(Boolean);
+    const errors = [o.error, p.error, c.error].filter(Boolean);
+    const allCustomers: Customer[] = [];
+    for (let from = 0; ; from += 500) {
+      const { data, error } = await supabase.from('profiles').select('id,telegram_id,telegram_username,full_name,phone,created_at,role').eq('role', 'customer').order('created_at', { ascending: false }).range(from, from + 499);
+      if (error) { errors.push(error); break; }
+      const batch = (data || []) as Customer[];
+      allCustomers.push(...batch);
+      if (batch.length < 500) break;
+    }
     if (errors.length) setDataError(errors.map(e => e?.message).join(' · '));
     setOrders((o.data || []) as Order[]);
     setProducts((p.data || []) as Product[]);
     setCategories((c.data || []) as Category[]);
-    setCustomers((u.data || []) as Customer[]);
+    setCustomers(allCustomers);
     setLoading(false);
   }, [user]);
 
@@ -141,7 +148,7 @@ export default function App() {
   const pendingOrders = orders.filter(o => ['new', 'confirmed', 'preparing'].includes(o.status)).length;
   const filteredOrders = useMemo(() => orders.filter(o => [o.customer_name, o.customer_phone, String(o.order_number || '')].join(' ').toLowerCase().includes(search.toLowerCase())), [orders, search]);
   const filteredProducts = useMemo(() => products.filter(p => [p.name_ru, p.name_uz].join(' ').toLowerCase().includes(search.toLowerCase())), [products, search]);
-  const filteredCustomers = useMemo(() => customers.filter(c => [c.full_name, c.phone || ''].join(' ').toLowerCase().includes(search.toLowerCase())), [customers, search]);
+  const filteredCustomers = useMemo(() => customers.filter(c => [c.full_name, c.phone || '', String(c.telegram_id || ''), c.telegram_username || ''].join(' ').toLowerCase().includes(search.toLowerCase())), [customers, search]);
 
   if (checking) return <div className="screen-center"><div className="loader" /><span>TOZA SHOP Admin yuklanmoqda</span></div>;
   if (!user) return <main className="login-screen">
@@ -184,7 +191,7 @@ export default function App() {
       {categoryFormOpen && <form className="admin-edit-form" onSubmit={saveCategory}><h3>{editingCategory ? 'Kategoriyani tahrirlash' : 'Yangi kategoriya'}</h3><label>Nomi<input required value={categoryDraft.name_uz} onChange={e => setCategoryDraft(v => ({ ...v, name_uz: e.target.value }))}/></label><label>Asosiy kategoriya<select value={categoryDraft.parent_id} onChange={e => setCategoryDraft(v => ({ ...v, parent_id: e.target.value }))}><option value="">Asosiy bo‘lim</option>{categories.filter(cat => !cat.parent_id && cat.id !== editingCategory).map(cat => <option key={cat.id} value={cat.id}>{cat.name_uz}</option>)}</select></label><div className="page-actions"><button className="primary-btn"><Save size={15}/> Saqlash</button><button type="button" className="quiet-btn" onClick={() => setCategoryFormOpen(false)}>Bekor qilish</button></div></form>}
       {actionMessage && <div className="settings-note">{actionMessage}</div>}
       <div className="category-list">{categories.filter(c => !c.parent_id).map(root => <div className="category-group" key={root.id}><div className="category-root"><FolderTree size={18}/><strong>{root.name_uz}</strong><span>{categories.filter(c => c.parent_id === root.id).length} ta ichki bo‘lim</span><button className="quiet-btn" onClick={() => { setEditingCategory(root.id); setCategoryDraft({ name_uz: root.name_uz, parent_id: '' }); setCategoryFormOpen(true); }}>Tahrirlash</button><button className="quiet-btn" onClick={() => void removeCategory(root.id)}>O‘chirish</button></div>{categories.filter(c => c.parent_id === root.id).map(child => <div className="category-child" key={child.id}><span>↳</span>{child.name_uz}<button className="quiet-btn" onClick={() => { setEditingCategory(child.id); setCategoryDraft({ name_uz: child.name_uz, parent_id: child.parent_id || '' }); setCategoryFormOpen(true); }}>Tahrirlash</button><button className="quiet-btn" onClick={() => void removeCategory(child.id)}>O‘chirish</button></div>)}</div>)}</div></section>;
-    if (page === 'customers') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Mijozlar</h3><p>Ro‘yxatdan o‘tgan mijozlar</p></div><span className="count-pill">{filteredCustomers.length} ta</span></div><div className="table-wrap"><table><thead><tr><th>MIJOZ</th><th>TELEFON</th><th>RO‘YXATDAN O‘TGAN</th></tr></thead><tbody>{filteredCustomers.map(c => <tr key={c.id}><td><div className="customer-cell"><span>{(c.full_name || 'M').slice(0, 1).toUpperCase()}</span><strong>{c.full_name || 'Ismsiz mijoz'}</strong></div></td><td>{c.phone || '—'}</td><td>{c.created_at ? date(c.created_at) : '—'}</td></tr>)}</tbody></table>{filteredCustomers.length === 0 && <div className="empty-state">Mijoz topilmadi.</div>}</div></section>;
+    if (page === 'customers') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Barcha ro‘yxatdan o‘tgan mijozlar</h3><p>Telegram orqali ro‘yxatdan o‘tgan barcha mijozlar</p></div><span className="count-pill">{filteredCustomers.length} / {customers.length} ta</span></div><div className="table-wrap"><table><thead><tr><th>MIJOZ</th><th>TELEGRAM ID</th><th>TELEGRAM</th><th>TELEFON</th><th>RO‘YXATDAN O‘TGAN</th></tr></thead><tbody>{filteredCustomers.map(c => <tr key={c.id}><td><div className="customer-cell"><span>{(c.full_name || 'M').slice(0, 1).toUpperCase()}</span><strong>{c.full_name || 'Ismsiz mijoz'}</strong></div></td><td className="amount">{c.telegram_id ?? '—'}</td><td>{c.telegram_username ? '@' + c.telegram_username : '—'}</td><td>{c.phone || '—'}</td><td>{c.created_at ? date(c.created_at) : '—'}</td></tr>)}</tbody></table>{filteredCustomers.length === 0 && <div className="empty-state">Mijoz topilmadi.</div>}</div></section>;
     return <section className="panel page-panel settings-panel"><div className="panel-heading"><div><h3>Tizim sozlamalari</h3><p>Administrator muhiti va ulanishlar</p></div><Settings size={20} /></div><div className="setting-row"><div><strong>Ma’lumotlar bazasi</strong><small>Supabase loyihasiga ulanish</small></div><span className="connection"><i /> Ulangan</span></div><div className="setting-row"><div><strong>Administrator</strong><small>{user.email}</small></div><span className="role-pill"><ShieldCheck size={14} /> Admin</span></div><div className="setting-row"><div><strong>Interfeys</strong><small>Premium Apple uslubi · O‘zbek tili</small></div><span className="count-pill">v0.1.0</span></div><div className="settings-note"><CircleHelp size={17} /><p>Bu mustaqil admin ilovasi mavjud Mini App bilan bir xil Supabase loyihasidan foydalanadi. Xavfsizlik RLS siyosatlari va administrator roli orqali ta’minlanadi.</p></div></section>;
   };
 
