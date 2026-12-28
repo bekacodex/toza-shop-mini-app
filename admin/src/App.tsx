@@ -203,6 +203,23 @@ export default function App() {
     if (page === 'overview') return <>
       <section className="welcome-card"><div><span className="eyebrow light">TOZA SHOP • BOSHqaruv markazi</span><h2>Xayrli kun, {profileName.split(' ')[0]} <span>✦</span></h2><p>Bugungi biznes holatingizni bir qarashda kuzating.</p></div><div className="welcome-art"><div className="art-ring ring-one" /><div className="art-ring ring-two" /><Sparkles size={54} strokeWidth={1.1} /></div></section>
       <section className="stats-grid">{statCards.map(s => <article className="stat-card" key={s.label}><div className="stat-top"><span>{s.label}</span><span className={'stat-icon ' + s.tone}><s.icon size={18} /></span></div><strong>{s.value}</strong><small>{s.note}</small></article>)}</section>
+      <section className="dashboard-insights">
+        <article className="panel"><div className="panel-heading"><div><h3>Buyurtmalar tahlili</h3><p>Oxirgi yuklangan 100 ta buyurtma</p></div><Activity size={18}/></div>
+          <div className="dashboard-metric"><span>Yakunlangan</span><strong>{completedOrders}</strong></div>
+          <div className="dashboard-metric"><span>Bekor qilingan</span><strong>{cancelledOrders}</strong></div>
+          <div className="dashboard-metric"><span>O‘rtacha buyurtma</span><strong>{money(averageOrder)}</strong></div>
+        </article>
+        <article className="panel"><div className="panel-heading"><div><h3>Katalog nazorati</h3><p>Mahsulotlar va kategoriyalar</p></div><Boxes size={18}/></div>
+          <div className="dashboard-metric"><span>Faol mahsulotlar</span><strong>{activeProducts}</strong></div>
+          <div className="dashboard-metric"><span>Yashirilgan mahsulotlar</span><strong>{hiddenProducts}</strong></div>
+          <div className="dashboard-metric"><span>Kategoriyalar</span><strong>{categories.length}</strong></div>
+          <div className="dashboard-metric"><span>Kam qolgan mahsulotlar (1–5 dona)</span><strong>{lowStockProducts.length}</strong></div>
+        </article>
+        <article className="panel"><div className="panel-heading"><div><h3>Kategoriyalar reytingi</h3><p>Mahsulotlar soni bo‘yicha</p></div><FolderTree size={18}/></div>
+          {categoryUsage.slice(0,5).map(c => <div className="dashboard-metric" key={c.id}><span>{c.name_uz}</span><strong>{c.count} ta</strong></div>)}
+          {categoryUsage.length === 0 && <div className="empty-state">Hozircha kategoriyalar mavjud emas.</div>}
+        </article>
+      </section>
       <section className="content-grid"><article className="panel recent-panel"><div className="panel-heading"><div><h3>So‘nggi buyurtmalar</h3><p>Do‘konga kelib tushgan oxirgi buyurtmalar</p></div><button className="quiet-btn" onClick={() => setPage('orders')}>Barchasi <ChevronRight size={15} /></button></div>{tableOrders(orders.slice(0, 6))}</article><article className="panel quick-panel"><div className="panel-heading"><div><h3>Tezkor ma’lumot</h3><p>Do‘kon faoliyati</p></div><ChartNoAxesCombined size={19} /></div><div className="quick-row"><span className="quick-icon green"><Package size={17} /></span><div><strong>{products.filter(p => p.is_active).length} ta faol</strong><small>Mahsulotlar</small></div><span className="quick-value">{products.length}</span></div><div className="quick-row"><span className="quick-icon blue"><FolderTree size={17} /></span><div><strong>{categories.length} ta bo‘lim</strong><small>Kategoriyalar</small></div><span className="quick-value">{categories.filter(c => !c.parent_id).length} asosiy</span></div><div className="quick-row"><span className="quick-icon violet"><Users size={17} /></span><div><strong>{customers.length} ta mijoz</strong><small>Ro‘yxatdan o‘tgan</small></div><span className="quick-value"><ArrowUpRight size={15} /></span></div><div className="quick-tip"><Sparkles size={16} /><span>Ma’lumotlar Supabase bilan avtomatik sinxronlanadi.</span></div></article></section>
     </>;
     if (page === 'orders') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Barcha buyurtmalar</h3><p>Oxirgi 100 ta buyurtma</p></div><span className="count-pill">{orders.length} ta</span></div>{tableOrders(filteredOrders)}</section>;
