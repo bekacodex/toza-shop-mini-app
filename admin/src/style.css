@@ -36,3 +36,6 @@
 .dashboard-metric strong{font:650 12px 'DM Mono';color:var(--text);text-align:right}
 @media(max-width:1050px){.dashboard-insights{grid-template-columns:1fr 1fr}}
 @media(max-width:680px){.dashboard-insights{grid-template-columns:1fr;gap:11px}.dashboard-insights .panel{padding:15px}}
+
+/* Live data state indicator */
+.live-indicator i{animation:live-pulse 1.8s ease-in-out infinite}@keyframes live-pulse{50%{box-shadow:0 0 0 6px rgba(98,214,154,0)}}
