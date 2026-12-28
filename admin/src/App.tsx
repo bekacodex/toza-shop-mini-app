@@ -122,7 +122,20 @@ export default function App() {
     setLoading(false);
   }, [user]);
 
-  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => {
+    void loadData();
+    if (!supabase || !user) return;
+    const channel = supabase.channel('toza-admin-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { void loadData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => { void loadData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, () => { void loadData(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => { void loadData(); })
+      .subscribe();
+    const timer = window.setInterval(() => { void loadData(); }, 30000);
+    const onFocus = () => { if (document.visibilityState === 'visible') void loadData(); };
+    window.addEventListener('focus', onFocus);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus); void supabase.removeChannel(channel); };
+  }, [loadData, user]);
 
   const signIn = async (e: FormEvent) => {
     e.preventDefault(); setLoginError('');
