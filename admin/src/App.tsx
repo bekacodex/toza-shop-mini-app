@@ -170,6 +170,13 @@ export default function App() {
   const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString());
   const todayRevenue = todayOrders.filter(o => o.status !== 'cancelled').reduce((sum, o) => sum + Number(o.total || 0), 0);
   const pendingOrders = orders.filter(o => ['new', 'confirmed', 'preparing'].includes(o.status)).length;
+  const completedOrders = orders.filter(o => o.status === 'completed').length;
+  const cancelledOrders = orders.filter(o => o.status === 'cancelled').length;
+  const activeProducts = products.filter(p => p.is_active).length;
+  const hiddenProducts = products.length - activeProducts;
+  const averageOrder = orders.length ? orders.reduce((sum, o) => sum + Number(o.total || 0), 0) / orders.length : 0;
+  const categoryUsage = categories.map(c => ({ ...c, count: products.filter(p => p.category_id === c.id).length })).sort((a, b) => b.count - a.count);
+  const lowStockProducts = products.filter(p => Number((p as Product & { stock_quantity?: number }).stock_quantity ?? 0) > 0 && Number((p as Product & { stock_quantity?: number }).stock_quantity ?? 0) <= 5);
   const filteredOrders = useMemo(() => orders.filter(o => [o.customer_name, o.customer_phone, String(o.order_number || '')].join(' ').toLowerCase().includes(search.toLowerCase())), [orders, search]);
   const filteredProducts = useMemo(() => products.filter(p => [p.name_ru, p.name_uz].join(' ').toLowerCase().includes(search.toLowerCase())), [products, search]);
   const filteredCustomers = useMemo(() => customers.filter(c => [c.full_name, c.phone || '', String(c.telegram_id || ''), c.telegram_username || ''].join(' ').toLowerCase().includes(search.toLowerCase())), [customers, search]);
@@ -186,7 +193,7 @@ export default function App() {
     { label: 'Bugungi savdo', value: money(todayRevenue), note: 'Bugun qabul qilingan buyurtmalar', icon: CreditCard, tone: 'green' },
     { label: 'Buyurtmalar', value: String(todayOrders.length), note: 'Bugun kelib tushgan', icon: ShoppingBag, tone: 'blue' },
     { label: 'Kutilayotgan', value: String(pendingOrders), note: 'Jarayonda bo‘lgan buyurtmalar', icon: Activity, tone: 'amber' },
-    { label: 'Mahsulotlar', value: String(products.length), note: 'Katalogdagi jami mahsulotlar', icon: Boxes, tone: 'violet' },
+    { label: 'Faol mahsulotlar', value: String(activeProducts), note: `${hiddenProducts} ta yashirilgan`, icon: Boxes, tone: 'violet' },
   ];
 
   const tableOrders = (rows: Order[]) => <div className="table-wrap"><table><thead><tr><th>BUYURTMA</th><th>MIJOZ</th><th>SANA</th><th>SUMMA</th><th>HOLATI</th></tr></thead><tbody>{rows.map(o => <tr key={o.id}><td><strong>#{o.order_number || o.id.slice(0, 8)}</strong></td><td><div className="cell-main">{o.customer_name}</div><div className="cell-sub">{o.customer_phone}</div></td><td>{date(o.created_at)}</td><td className="amount">{money(Number(o.total))}</td><td><select value={o.status} onChange={e => void updateOrderStatus(o.id, e.target.value)}>{Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td></tr>)}</tbody></table>{rows.length === 0 && <div className="empty-state">Hozircha buyurtmalar mavjud emas.</div>}</div>;
