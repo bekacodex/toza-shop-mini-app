@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { createClient, type User } from '@supabase/supabase-js';
+import BusinessModules from './BusinessModules';
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, ChartNoAxesCombined,
+  Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, ChartNoAxesCombined, Megaphone,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, CreditCard,
   FolderTree, LayoutDashboard, LogOut, Menu, Package, RefreshCw, Search,
   Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X, Plus, Pencil, Trash2, Save,
@@ -14,7 +15,7 @@ const supabase = supabaseUrl && supabaseKey
   ? createClient(supabaseUrl, supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } })
   : null;
 
-type Page = 'overview' | 'orders' | 'products' | 'categories' | 'customers' | 'settings';
+type Page = 'overview' | 'orders' | 'products' | 'categories' | 'customers' | 'finance' | 'campaigns' | 'inventory' | 'crm' | 'staff' | 'reports' | 'settings';
 type Order = { id: string; order_number: number | null; customer_name: string; customer_phone: string; total: number; status: string; created_at: string; delivery_address?: string };
 type Product = { id: string; name_ru: string; name_uz: string; retail_price: number; is_active: boolean; image_url: string | null; size: string; category_id?: string | null; old_price?: number | null };
 type Category = { id: string; name_uz: string; code: string | null; parent_id: string | null };
@@ -28,6 +29,12 @@ const nav: { id: Page; label: string; icon: typeof LayoutDashboard; group: strin
   { id: 'products', label: 'Mahsulotlar', icon: Package, group: 'KATALOG' },
   { id: 'categories', label: 'Kategoriyalar', icon: FolderTree, group: 'KATALOG' },
   { id: 'customers', label: 'Mijozlar', icon: Users, group: 'BOSHQARUV' },
+  { id: 'crm', label: 'CRM / Mijozlar', icon: Users, group: 'BIZNES BOSHQARUVI' },
+  { id: 'finance', label: 'Moliya', icon: CreditCard, group: 'BIZNES BOSHQARUVI' },
+  { id: 'campaigns', label: 'Aksiyalar va bannerlar', icon: Megaphone, group: 'BIZNES BOSHQARUVI' },
+  { id: 'inventory', label: 'Ombor', icon: Boxes, group: 'BIZNES BOSHQARUVI' },
+  { id: 'staff', label: 'Xodimlar', icon: Users, group: 'BIZNES BOSHQARUVI' },
+  { id: 'reports', label: 'Hisobotlar', icon: ChartNoAxesCombined, group: 'BIZNES BOSHQARUVI' },
   { id: 'settings', label: 'Sozlamalar', icon: Settings, group: 'BOSHQARUV' },
 ];
 
@@ -161,7 +168,7 @@ export default function App() {
   </main>;
 
   const title = nav.find(n => n.id === page)?.label || 'Umumiy ko‘rinish';
-  const groupedNav = ['ISH JARAYONI', 'KATALOG', 'BOSHQARUV'];
+  const groupedNav = ['ISH JARAYONI', 'KATALOG', 'BOSHQARUV', 'BIZNES BOSHQARUVI'];
   const statCards = [
     { label: 'Bugungi savdo', value: money(todayRevenue), note: 'Bugun qabul qilingan buyurtmalar', icon: CreditCard, tone: 'green' },
     { label: 'Buyurtmalar', value: String(todayOrders.length), note: 'Bugun kelib tushgan', icon: ShoppingBag, tone: 'blue' },
@@ -172,6 +179,7 @@ export default function App() {
   const tableOrders = (rows: Order[]) => <div className="table-wrap"><table><thead><tr><th>BUYURTMA</th><th>MIJOZ</th><th>SANA</th><th>SUMMA</th><th>HOLATI</th></tr></thead><tbody>{rows.map(o => <tr key={o.id}><td><strong>#{o.order_number || o.id.slice(0, 8)}</strong></td><td><div className="cell-main">{o.customer_name}</div><div className="cell-sub">{o.customer_phone}</div></td><td>{date(o.created_at)}</td><td className="amount">{money(Number(o.total))}</td><td><select value={o.status} onChange={e => void updateOrderStatus(o.id, e.target.value)}>{Object.entries(statusLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></td></tr>)}</tbody></table>{rows.length === 0 && <div className="empty-state">Hozircha buyurtmalar mavjud emas.</div>}</div>;
 
   const content = () => {
+    if (['finance','campaigns','inventory','crm','staff','reports'].includes(page)) return <BusinessModules page={page} language={language} />;
     if (page === 'overview') return <>
       <section className="welcome-card"><div><span className="eyebrow light">TOZA SHOP • BOSHqaruv markazi</span><h2>Xayrli kun, {profileName.split(' ')[0]} <span>✦</span></h2><p>Bugungi biznes holatingizni bir qarashda kuzating.</p></div><div className="welcome-art"><div className="art-ring ring-one" /><div className="art-ring ring-two" /><Sparkles size={54} strokeWidth={1.1} /></div></section>
       <section className="stats-grid">{statCards.map(s => <article className="stat-card" key={s.label}><div className="stat-top"><span>{s.label}</span><span className={'stat-icon ' + s.tone}><s.icon size={18} /></span></div><strong>{s.value}</strong><small>{s.note}</small></article>)}</section>
