@@ -80,3 +80,10 @@ Deploy the generated `dist` directory to a static host, configure the two public
 - Production build and browser testing
 
 Never put bot tokens, database passwords, Supabase Secret keys, or `service_role` keys in the frontend or Git repository.
+
+
+## Admin Panel visual release v0.2.0
+- Apple-inspired iOS Liquid Glass interface across dashboard and business modules.
+- Frosted translucent surfaces, backdrop blur, soft glass borders, rounded controls and responsive layouts.
+- Shared version number is displayed in the Admin Panel footer and settings.
+- Admin Panel release version: `0.2.0`.
