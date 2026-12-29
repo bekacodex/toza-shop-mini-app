@@ -105,3 +105,11 @@ Never put bot tokens, database passwords, Supabase Secret keys, or `service_role
 - Added global search suggestions across orders, products, customers and categories, including Ctrl/Cmd+K focus and Enter selection.
 - Added a seven-day revenue bar chart and order-status donut chart to the dashboard.
 - Removed the stock photo background entirely.
+
+
+## Navigation and visual polish v0.2.3
+- Fixed equal sizing and alignment for every collapsed sidebar icon; navigation groups now use a consistent compact rhythm.
+- Expanding the sidebar now smoothly shifts the main workspace instead of covering dashboard content.
+- Refined native select dropdown contrast for dark and light themes, including order-status selectors.
+- Reduced excessive glass blur and strengthened subtle surface shadows and borders.
+- Added restrained animated ambient light layers and polished hover/active motion, respecting reduced-motion preferences.
