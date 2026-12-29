@@ -28,14 +28,29 @@ export default function CustomerDashboard({userId}:{userId:string}){
   if(!supabase)return;
   const [a,o,p]=await Promise.all([
    supabase.from('customer_addresses').select('*').eq('customer_id',userId).order('created_at',{ascending:false}),
-   supabase.from('orders').select('id,order_number,status,total,delivery_fee,created_at,delivery_address,order_items(product_name,quantity,unit_price,line_total),order_status_history(old_status,new_status,changed_at)').eq('customer_id',userId).order('created_at',{ascending:false}),
+   supabase.from('orders').select('id,order_number,status,total,delivery_fee,created_at,delivery_address').eq('customer_id',userId).order('created_at',{ascending:false}).limit(100),
    supabase.from('customer_notification_preferences').select('new_products,promotions').eq('customer_id',userId).maybeSingle()
   ]);
   if(a.error)setError(a.error.message);else setAddresses(a.data||[]);
-  if(o.error)setError(o.error.message);else setOrders((o.data||[]) as Order[]);
+  if(o.error)setError(o.error.message);
+  else {
+   const rows=o.data||[]; const ids=rows.map(x=>x.id);
+   if(ids.length){
+    const [items,history]=await Promise.all([
+     supabase.from('order_items').select('order_id,product_name,quantity,unit_price,line_total').in('order_id',ids),
+     supabase.from('order_status_history').select('order_id,old_status,new_status,changed_at').in('order_id',ids).order('changed_at',{ascending:true})
+    ]);
+    if(items.error)setError(items.error.message); if(history.error)setError(history.error.message);
+    setOrders(rows.map(order=>({...order,order_items:(items.data||[]).filter(x=>x.order_id===order.id),order_status_history:(history.data||[]).filter(x=>x.order_id===order.id)})) as Order[]);
+   } else setOrders([]);
+  }
   if(p.data){setNewProducts(p.data.new_products);setPromotions(p.data.promotions);}
  };
- useEffect(()=>{void load();},[userId]);
+ useEffect(()=>{
+  void load(); if(!supabase)return;
+  const channel=supabase.channel('customer-orders-'+userId).on('postgres_changes',{event:'*',schema:'public',table:'orders',filter:'customer_id=eq.'+userId},()=>{void load();}).subscribe();
+  return()=>{void supabase.removeChannel(channel);};
+ },[userId]);
  const resetAddress=()=>{setEditing(null);setTitle('Uy');setAddressText('');setPoint(null);setIsDefault(false);};
  const saveAddress=async()=>{
   if(!supabase||(!addressText.trim()&&!point))return;
