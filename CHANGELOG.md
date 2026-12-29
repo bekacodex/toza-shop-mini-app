@@ -39,3 +39,9 @@
 - Reduced excessive Liquid Glass blur and refined shadows/borders for sharper detail.
 - Added subtle animated ambient light layers and smoother hover/active transitions.
 - Respects reduced-motion accessibility preferences.
+
+
+## [0.2.4] - 2026-12-29
+### Fixed
+- Fixed sidebar icon tiles and glyphs being squeezed/clipped in the narrow rail.
+- Locked brand mark, workspace badge, nav SVGs and footer icons to stable dimensions and centered alignment.
