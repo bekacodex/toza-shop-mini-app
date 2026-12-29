@@ -96,3 +96,12 @@ Never put bot tokens, database passwords, Supabase Secret keys, or `service_role
 - Kept data updates quiet: realtime subscriptions remain primary, with a slower background fallback and no focus-triggered refresh.
 - Fixed product stock quantity loading for dashboard stock alerts.
 - Added storefront product sorting and a favourites-only filter.
+
+
+## Admin UX refinement v0.2.2
+- Reworked typography for clearer glyphs, stronger hierarchy and more readable table text.
+- Replaced the light theme with a neutral cool-white glass palette and corrected inherited dark-mode text colors.
+- Collapsed the desktop sidebar to an icon rail that expands on hover or keyboard focus; hid the oversized scrollbar while preserving scrolling.
+- Added global search suggestions across orders, products, customers and categories, including Ctrl/Cmd+K focus and Enter selection.
+- Added a seven-day revenue bar chart and order-status donut chart to the dashboard.
+- Removed the stock photo background entirely.
