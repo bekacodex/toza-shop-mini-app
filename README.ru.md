@@ -33,3 +33,12 @@ Frontend uchun `VITE_SUPABASE_URL` va `VITE_SUPABASE_PUBLISHABLE_KEY` sozlanadi.
 - Ma’lumotlar fon rejimida sokin sinxronlanadi: Realtime asosiy, sekin zaxira yangilash mavjud; oynaga qaytishda majburiy yangilash yo‘q.
 - Ombor qoldig‘i ko‘rsatkichi uchun mahsulotdan stock_quantity olinadi.
 - Do‘kon katalogiga narx va nom bo‘yicha saralash, sevimlilar filtri qo‘shildi.
+
+
+## Улучшение интерфейса Admin — v0.2.2
+- Переработана типографика: улучшены читаемость символов, иерархия заголовков и таблиц.
+- Светлая тема заменена на нейтральную светлую стеклянную палитру; исправлены цвета текста, которые оставались от тёмной темы.
+- На компьютере боковое меню сворачивается до значков и раскрывается при наведении или фокусе с клавиатуры; полоса прокрутки скрыта, прокрутка сохранена.
+- Добавлен глобальный поиск с подсказками по заказам, товарам, клиентам и категориям, сочетание Ctrl/Cmd+K и выбор результата клавишей Enter.
+- На панели добавлены график выручки за 7 дней и кольцевая диаграмма статусов заказов.
+- Полностью удалён фон с фотографией.
