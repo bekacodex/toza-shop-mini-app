@@ -45,3 +45,9 @@
 ### Fixed
 - Fixed sidebar icon tiles and glyphs being squeezed/clipped in the narrow rail.
 - Locked brand mark, workspace badge, nav SVGs and footer icons to stable dimensions and centered alignment.
+
+## [0.2.5] - 2026-12-29
+### Added
+- Excel product template and bulk import.
+- Expanded Admin orders query and resilient customer order history loading with Realtime updates.
+- Authenticated Edge Function for Telegram notifications when an administrator changes an order status.
