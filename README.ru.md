@@ -24,3 +24,12 @@ npm run build
 
 ## Supabase
 Frontend uchun `VITE_SUPABASE_URL` va `VITE_SUPABASE_PUBLISHABLE_KEY` sozlanadi. Secret yoki service_role kalitlarini frontendga joylamang.
+
+
+## Admin va do‘kon yangilanishi — v0.2.1
+- Admin panel fonidagi tayyor surat olib tashlandi, o‘rniga maxsus CSS gradient va qatlamli Liquid Glass dizayni qo‘shildi.
+- Kunduzgi/tungi rejim kontrasti, yon menyu aylantirish, yordam va hisobdan chiqish ko‘rinishi yaxshilandi.
+- Bildirishnomalar oynasi ishlaydigan qilindi; yangi/jarayondagi buyurtmalar tarixdagi yakunlangan va bekor qilingan buyurtmalardan ajratildi.
+- Ma’lumotlar fon rejimida sokin sinxronlanadi: Realtime asosiy, sekin zaxira yangilash mavjud; oynaga qaytishda majburiy yangilash yo‘q.
+- Ombor qoldig‘i ko‘rsatkichi uchun mahsulotdan stock_quantity olinadi.
+- Do‘kon katalogiga narx va nom bo‘yicha saralash, sevimlilar filtri qo‘shildi.
