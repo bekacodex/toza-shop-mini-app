@@ -87,3 +87,12 @@ Never put bot tokens, database passwords, Supabase Secret keys, or `service_role
 - Frosted translucent surfaces, backdrop blur, soft glass borders, rounded controls and responsive layouts.
 - Shared version number is displayed in the Admin Panel footer and settings.
 - Admin Panel release version: `0.2.0`.
+
+
+## Admin and storefront refinement v0.2.1
+- Replaced the photographic Admin Panel background with an original CSS ambient gradient and layered Liquid Glass surfaces.
+- Improved dark/light contrast, sidebar scrolling, help access, and account sign-out access.
+- Added a working notification popover and separated new/in-progress orders from completed/cancelled order history.
+- Kept data updates quiet: realtime subscriptions remain primary, with a slower background fallback and no focus-triggered refresh.
+- Fixed product stock quantity loading for dashboard stock alerts.
+- Added storefront product sorting and a favourites-only filter.
