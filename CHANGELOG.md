@@ -28,3 +28,14 @@
 - Added global search suggestions across orders, products, customers and categories, plus Ctrl/Cmd+K and Enter support.
 - Added a seven-day revenue bar chart and an order-status donut chart to the dashboard.
 - Removed the photographic wallpaper.
+
+
+## [0.2.3] - 2026-12-29
+### Fixed
+- Normalized collapsed sidebar icon dimensions, alignment and vertical spacing.
+- Prevented the expanded sidebar from overlapping the main workspace; content now shifts smoothly to the right.
+- Improved native select/dropdown colors in dark and light themes, including order status controls.
+### Changed
+- Reduced excessive Liquid Glass blur and refined shadows/borders for sharper detail.
+- Added subtle animated ambient light layers and smoother hover/active transitions.
+- Respects reduced-motion accessibility preferences.
