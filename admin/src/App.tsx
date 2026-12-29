@@ -162,6 +162,7 @@ export default function App() {
     setActionMessage('Buyurtma statusi yangilandi va Telegram guruhiga yuborildi.'); await loadData();
   };
 
+  // Excel bulk catalog import: validate each row before inserting any products.
   const downloadProductTemplate = () => {
     const rows = [['name_uz','name_ru','size','retail_price','old_price','image_url','category','is_active'],['Mahsulot nomi','Название товара','1 L',25000,30000,'https://example.com/image.jpg','NONFOOD',true]];
     const sheet = XLSX.utils.aoa_to_sheet(rows); sheet['!cols'] = [{wch:24},{wch:24},{wch:14},{wch:16},{wch:16},{wch:38},{wch:20},{wch:12}];
