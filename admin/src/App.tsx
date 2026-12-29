@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
 import type { FormEvent, ReactNode } from 'react';
 import { createClient, type User } from '@supabase/supabase-js';
 import BusinessModules from './BusinessModules';
@@ -6,10 +7,10 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Bell, Boxes, ChartNoAxesCombined, Megaphone,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Command, CreditCard,
   FolderTree, LayoutDashboard, LogOut, Menu, Package, RefreshCw, Search,
-  Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X, Plus, Pencil, Trash2, Save,
+  Settings, ShieldCheck, ShoppingBag, Sparkles, Truck, Users, X, Plus, Pencil, Trash2, Save, Download, Upload,
 } from 'lucide-react';
 
-const APP_VERSION = '0.2.2';
+const APP_VERSION = '0.2.5';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -61,6 +62,8 @@ export default function App() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [profileName, setProfileName] = useState('Administrator');
   const [productFormOpen, setProductFormOpen] = useState(false);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
   const [editingProduct, setEditingProduct] = useState<string | null>(null);
   const [productDraft, setProductDraft] = useState({ name_uz: '', name_ru: '', size: '', retail_price: '', old_price: '', image_url: '', category_id: '', is_active: true });
   const [categoryFormOpen, setCategoryFormOpen] = useState(false);
@@ -108,7 +111,7 @@ export default function App() {
     if (!supabase || !user) return;
     setDataError('');
     const [o, p, c] = await Promise.all([
-      supabase.from('orders').select('id,order_number,customer_name,customer_phone,total,status,created_at,delivery_address').order('created_at', { ascending: false }).limit(100),
+      supabase.from('orders').select('id,order_number,customer_name,customer_phone,total,status,created_at,delivery_address').order('created_at', { ascending: false }).range(0, 9999),
       supabase.from('products').select('id,name_ru,name_uz,retail_price,old_price,category_id,is_active,image_url,size,stock_quantity').order('name_ru').limit(500),
       supabase.from('categories').select('id,name_uz,code,parent_id').order('name_uz'),
     ]);
@@ -153,8 +156,38 @@ export default function App() {
   const signOut = async () => { await supabase?.auth.signOut(); setUser(null); setPage('overview'); };
   const updateOrderStatus = async (id: string, status: string) => {
     if (!supabase) return;
-    const { error } = await supabase.from('orders').update({ status }).eq('id', id);
-    if (error) setDataError(error.message); else await loadData();
+    setDataError('');
+    const { data, error } = await supabase.functions.invoke('update-order-status', { body: { order_id: id, status } });
+    if (error || data?.error) { setDataError(error?.message || data.error || 'Statusni yangilashda xatolik.'); return; }
+    setActionMessage('Buyurtma statusi yangilandi va Telegram guruhiga yuborildi.'); await loadData();
+  };
+
+  const downloadProductTemplate = () => {
+    const rows = [['name_uz','name_ru','size','retail_price','old_price','image_url','category','is_active'],['Mahsulot nomi','Название товара','1 L',25000,30000,'https://example.com/image.jpg','NONFOOD',true]];
+    const sheet = XLSX.utils.aoa_to_sheet(rows); sheet['!cols'] = [{wch:24},{wch:24},{wch:14},{wch:16},{wch:16},{wch:38},{wch:20},{wch:12}];
+    const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, sheet, 'Products'); XLSX.writeFile(book, 'toza-shop-products-template.xlsx');
+  };
+  const importProductsExcel = async (file?: File) => {
+    if (!file || !supabase) return; setImportBusy(true); setImportMessage(''); setDataError('');
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' }); const first = workbook.SheetNames[0];
+      if (!first) throw new Error('Excel faylida varaq topilmadi.');
+      const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[first], { defval: '' });
+      const norm = (v: unknown) => String(v ?? '').trim().toLowerCase().replace(/[\\s_-]+/g, '');
+      const get = (row: Record<string, unknown>, keys: string[]) => { const key = Object.keys(row).find(k => keys.includes(norm(k))); return key ? row[key] : ''; };
+      const cats = new Map(categories.map(c => [norm(c.name_uz), c.id]));
+      const payload = raw.map((row,index) => {
+        const name = String(get(row,['nameuz','name','nomi','uzbekchanomi'])).trim(); const ru = String(get(row,['nameru','название','русскоеназвание'])).trim();
+        const size = String(get(row,['size','hajmi','размер','объем','объём'])).trim(); const price = Number(String(get(row,['retailprice','price','narxi','цена','розничнаяцена'])).replace(/[\\s,]/g,''));
+        if (!name || !size || !Number.isFinite(price) || price <= 0) throw new Error((index+2)+'-qatorda nom, hajm yoki narx noto‘g‘ri.');
+        const oldRaw = get(row,['oldprice','eskinarx','стараяцена']); const old = oldRaw === '' ? null : Number(String(oldRaw).replace(/[\\s,]/g,''));
+        const cat = norm(get(row,['category','kategoriya','категория']));
+        return { name_uz:name,name_ru:ru||name,name_en:name,size,retail_price:price,old_price:old&&Number.isFinite(old)&&old>0?old:null,image_url:String(get(row,['imageurl','rasm','rasmurl'])).trim()||null,category_id:cats.get(cat)||null,is_active:!['false','0','no','нет'].includes(norm(get(row,['isactive','active','faol','активен']))),stock_quantity:0 };
+      });
+      if (!payload.length) throw new Error('Excel faylida import uchun mahsulot yo‘q.');
+      const {error}=await supabase.from('products').insert(payload); if(error) throw error;
+      setImportMessage(payload.length+' ta mahsulot yuklandi. Sayt katalogida faol holatda ko‘rinadi.'); await loadData();
+    } catch(error) { setDataError(error instanceof Error?error.message:'Excel faylini o‘qishda xatolik.'); } finally { setImportBusy(false); }
   };
 
   const saveProduct = async (e: FormEvent) => {
@@ -252,7 +285,7 @@ export default function App() {
     </>;
     if (page === 'orders') return <section className="panel page-panel"><div className="panel-heading"><div><h3>Buyurtmalar boshqaruvi</h3><p>Yangi buyurtmalar va yakunlangan tarix alohida ko‘rsatiladi.</p></div><span className="count-pill">{filteredOrders.length} ta</span></div><div className="order-tabs"><button className={ordersView==='new'?'active':''} onClick={()=>setOrdersView('new')}>Yangi / jarayonda <b>{newOrders.length}</b></button><button className={ordersView==='history'?'active':''} onClick={()=>setOrdersView('history')}>Tarix <b>{historicalOrders.length}</b></button><button className={ordersView==='all'?'active':''} onClick={()=>setOrdersView('all')}>Barchasi <b>{filteredOrders.length}</b></button></div>{tableOrders(visibleOrders)}</section>;
     if (page === 'products') return <section className="panel page-panel">
-      <div className="panel-heading"><div><h3>Mahsulotlar katalogi</h3><p>Mahsulot qo‘shish, tahrirlash va o‘chirish</p></div><button className="primary-btn" onClick={() => { setEditingProduct(null); setProductDraft({ name_uz: '', name_ru: '', size: '', retail_price: '', old_price: '', image_url: '', category_id: '', is_active: true }); setProductFormOpen(true); }}><Plus size={15}/> Mahsulot qo‘shish</button></div>
+      <div className="panel-heading"><div><h3>Mahsulotlar katalogi</h3><p>Mahsulot qo‘shish, tahrirlash va o‘chirish</p></div><div className="product-import-actions"><button type="button" className="quiet-btn" onClick={downloadProductTemplate}><Download size={15}/> Excel shablon</button><label className="quiet-btn import-file-btn"><Upload size={15}/>{importBusy?"Yuklanmoqda…":"Excel yuklash"}<input type="file" accept=".xlsx,.xls,.csv" disabled={importBusy} onChange={e=>{void importProductsExcel(e.target.files?.[0]);e.currentTarget.value="";}}/></label><button className="primary-btn" onClick={() => { setEditingProduct(null); setProductDraft({ name_uz: '', name_ru: '', size: '', retail_price: '', old_price: '', image_url: '', category_id: '', is_active: true }); setProductFormOpen(true); }}><Plus size={15}/> Mahsulot qo‘shish</button></div>
       {productFormOpen && <form className="admin-edit-form" onSubmit={saveProduct}><h3>{editingProduct ? 'Mahsulotni tahrirlash' : 'Yangi mahsulot'}</h3>
         <label>O‘zbekcha nom<input required value={productDraft.name_uz} onChange={e => setProductDraft(v => ({ ...v, name_uz: e.target.value }))}/></label>
         <label>Ruscha nom<input value={productDraft.name_ru} onChange={e => setProductDraft(v => ({ ...v, name_ru: e.target.value }))}/></label>
@@ -261,7 +294,7 @@ export default function App() {
         <label className="admin-check"><input type="checkbox" checked={productDraft.is_active} onChange={e => setProductDraft(v => ({ ...v, is_active: e.target.checked }))}/> Saytda faol</label>
         <div className="page-actions"><button className="primary-btn" disabled={loading}><Save size={15}/> Saqlash</button><button type="button" className="quiet-btn" onClick={() => setProductFormOpen(false)}>Bekor qilish</button></div>
       </form>}
-      {actionMessage && <div className="settings-note">{actionMessage}</div>}
+      {actionMessage && <div className="settings-note">{actionMessage}</div>}{importMessage && <div className="settings-note">{importMessage}</div>}
       <div className="table-wrap"><table><thead><tr><th>MAHSULOT</th><th>HAJMI</th><th>NARXI</th><th>HOLATI</th><th>AMAL</th></tr></thead><tbody>{filteredProducts.map(p => <tr key={p.id}><td><div className="product-cell">{p.image_url ? <img src={p.image_url} alt="" /> : <span className="product-placeholder"><Package size={17} /></span>}<div><strong>{p.name_ru || p.name_uz}</strong><small>{p.name_uz}</small></div></div></td><td>{p.size || '—'}</td><td className="amount">{money(Number(p.retail_price))}</td><td><span className={'status ' + (p.is_active ? 'status-completed' : 'status-cancelled')}>{p.is_active ? 'Faol' : 'Yashirilgan'}</span></td><td><button className="quiet-btn" onClick={() => { setEditingProduct(p.id); setProductDraft({ name_uz: p.name_uz || '', name_ru: p.name_ru || '', size: p.size || '', retail_price: String(p.retail_price), old_price: p.old_price == null ? '' : String(p.old_price), image_url: p.image_url || '', category_id: p.category_id || '', is_active: p.is_active }); setProductFormOpen(true); }}><Pencil size={14}/></button> <button className="quiet-btn" onClick={() => void removeProduct(p.id)}><Trash2 size={14}/></button></td></tr>)}</tbody></table>{filteredProducts.length === 0 && <div className="empty-state">Mahsulot topilmadi.</div>}</div></section>;
     if (page === 'categories') return <section className="panel page-panel">
       <div className="panel-heading"><div><h3>Kategoriyalar</h3><p>Asosiy va ichki kategoriyalar</p></div><button className="primary-btn" onClick={() => { setEditingCategory(null); setCategoryDraft({ name_uz: '', parent_id: '' }); setCategoryFormOpen(true); }}><Plus size={15}/> Kategoriya qo‘shish</button></div>
