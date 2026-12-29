@@ -256,3 +256,60 @@ td,th,.dashboard-metric span,.dashboard-metric strong,.stat-top,.stat-card small
 /* Slim, invisible-until-needed scrollbar: scroll remains available */
 .sidebar nav{scrollbar-width:none!important}
 .sidebar nav::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+
+/* v0.2.3 — precise rail alignment, push-content expansion and refined micro-interactions */
+@media(min-width:761px){
+ .sidebar{overflow:hidden!important;isolation:isolate}
+ .sidebar nav{display:flex!important;flex-direction:column!important;gap:7px!important;padding:8px 0 12px!important}
+ .sidebar .nav-group{display:contents!important}
+ .sidebar .nav-caption{display:none!important}
+ .sidebar .nav-item{position:relative;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important;margin:0 auto!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;border-radius:14px!important}
+ .sidebar .nav-item>svg{display:block!important;width:18px;height:18px;flex:0 0 18px}
+ .sidebar .nav-item>span{display:none!important}
+ .sidebar .nav-item>i{position:absolute!important;top:1px;right:0;transform:translate(28%,-22%)!important;margin:0!important}
+ .sidebar:hover,.sidebar:focus-within{overflow:hidden!important}
+ .sidebar:hover nav,.sidebar:focus-within nav{display:grid!important;grid-template-columns:1fr!important;gap:19px!important;padding:3px 0 12px!important}
+ .sidebar:hover .nav-group,.sidebar:focus-within .nav-group{display:grid!important;grid-template-columns:1fr!important;gap:5px!important}
+ .sidebar:hover .nav-caption,.sidebar:focus-within .nav-caption{display:block!important;height:auto!important;padding:0 11px 5px!important;opacity:1!important;overflow:visible!important}
+ .sidebar:hover .nav-item,.sidebar:focus-within .nav-item{width:100%!important;min-width:0!important;height:42px!important;min-height:42px!important;flex:0 0 42px!important;margin:0!important;justify-content:flex-start!important;gap:12px!important;padding:0 11px!important}
+ .sidebar:hover .nav-item>span,.sidebar:focus-within .nav-item>span{display:block!important;width:auto!important;opacity:1!important;overflow:visible!important}
+ .sidebar:hover .nav-item>i,.sidebar:focus-within .nav-item>i{position:static!important;transform:none!important;margin-left:auto!important}
+ .main-area{margin-left:104px!important;transition:margin-left .34s cubic-bezier(.22,.75,.2,1)!important;min-width:0}
+ .admin-shell:has(>.sidebar:hover)>.main-area,.admin-shell:has(>.sidebar:focus-within)>.main-area{margin-left:286px!important}
+ .sidebar{transition:width .34s cubic-bezier(.22,.75,.2,1),padding .34s cubic-bezier(.22,.75,.2,1),box-shadow .34s ease!important}
+}
+:root[data-theme=dark] select,:root:not([data-theme=light]) select{color-scheme:dark}
+:root[data-theme=dark] select option,:root:not([data-theme=light]) select option{background:#17243a;color:#edf3ff}
+:root[data-theme=dark] select option:checked,:root:not([data-theme=light]) select option:checked{background:#315b9b;color:#fff}
+:root[data-theme=light] select{color-scheme:light}
+:root[data-theme=light] select option{background:#fff;color:#1b2940}
+:root[data-theme=light] select option:checked{background:#e4edff;color:#244f9b}
+select{accent-color:var(--accent);border-radius:12px!important}
+select:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 48%,transparent);outline-offset:2px}
+:root[data-theme=light] .status select,:root[data-theme=light] td select{background:#fff!important;color:#263750!important;border:1px solid #d9e2f0!important}
+:root[data-theme=dark] td select{background:rgba(20,32,53,.88)!important;color:#edf3ff!important;border:1px solid rgba(160,187,232,.2)!important}
+
+/* Calm ambient background: layered light, not a flat colour or busy wallpaper */
+body{position:relative;isolation:isolate;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px);will-change:transform}
+body:before{width:min(48vw,620px);height:min(48vw,620px);top:-18%;left:24%;background:radial-gradient(circle,rgba(91,139,255,.15),rgba(91,139,255,.045) 42%,transparent 72%);animation:ambient-drift-one 19s ease-in-out infinite alternate}
+body:after{width:min(42vw,540px);height:min(42vw,540px);right:-13%;bottom:-20%;background:radial-gradient(circle,rgba(65,198,177,.12),rgba(111,125,255,.035) 48%,transparent 72%);animation:ambient-drift-two 24s ease-in-out infinite alternate}
+:root[data-theme=light] body:before{background:radial-gradient(circle,rgba(100,149,238,.14),rgba(100,149,238,.04) 46%,transparent 72%)}
+:root[data-theme=light] body:after{background:radial-gradient(circle,rgba(74,181,165,.11),rgba(120,149,219,.03) 48%,transparent 72%)}
+@keyframes ambient-drift-one{0%{transform:translate3d(-4%,0,0) scale(.92)}100%{transform:translate3d(13%,12%,0) scale(1.12)}}
+@keyframes ambient-drift-two{0%{transform:translate3d(0,4%,0) scale(1)}100%{transform:translate3d(-14%,-10%,0) scale(.88)}}
+
+/* Less blur, more definition: glass should frame content rather than wash it out */
+.panel,.stat-card,.welcome-card,.module-toolbar,.category-group,.table-wrap,.admin-edit-form,.topbar,.sidebar{backdrop-filter:blur(14px) saturate(145%)!important;-webkit-backdrop-filter:blur(14px) saturate(145%)!important}
+.panel,.stat-card,.module-toolbar,.category-group,.table-wrap,.admin-edit-form{box-shadow:0 12px 32px rgba(4,13,28,.14),inset 0 1px 0 rgba(255,255,255,.12)!important}
+:root[data-theme=light] .panel,:root[data-theme=light] .stat-card,:root[data-theme=light] .module-toolbar,:root[data-theme=light] .category-group,:root[data-theme=light] .table-wrap,:root[data-theme=light] .admin-edit-form{box-shadow:0 12px 30px rgba(38,60,96,.075),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.nav-item,.primary-btn,.quiet-btn,.top-icon,.top-avatar,.stat-card,.panel,.workspace-switch,.help-card,.user-card{transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease,border-color .22s ease,background-color .22s ease!important}
+.nav-item:hover{transform:translateX(2px)!important;box-shadow:0 5px 16px rgba(72,126,224,.12),inset 0 1px rgba(255,255,255,.12)}
+.nav-item.active{box-shadow:0 5px 18px rgba(67,117,217,.14),inset 0 1px rgba(255,255,255,.18)!important}
+.sidebar:not(:hover):not(:focus-within) .nav-item:hover{transform:scale(1.06)!important}
+.primary-btn:hover:not(:disabled),.quiet-btn:hover:not(:disabled),.top-icon:hover,.top-avatar:hover{box-shadow:0 8px 22px rgba(66,116,214,.17)!important}
+.stat-card:hover,.panel:hover{transform:translateY(-2px)!important}
+:root[data-theme=light] .nav-item:hover{background:#edf4ff!important;color:#2e5eae!important}
+:root[data-theme=light] .nav-item.active{background:linear-gradient(110deg,#e4edff,#f4f7ff)!important;color:#2859b2!important}
+:root[data-theme=light] .topbar,:root[data-theme=light] .sidebar{border-color:rgba(70,94,135,.2)!important}
+@media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
