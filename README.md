@@ -118,3 +118,9 @@ Never put bot tokens, database passwords, Supabase Secret keys, or `service_role
 ## Sidebar icon sizing fix v0.2.4
 - Prevented the brand mark, workspace badge, navigation glyphs and bottom user/help icons from shrinking inside the compact sidebar rail.
 - Standardized icon tile dimensions and centered SVG glyphs with fixed flex bases to prevent clipping and uneven positioning.
+
+## v0.2.5 — Excel, orders and Telegram
+- Added Excel product template download and bulk import for names, size, retail price, optional old price, image, category and active state.
+- Expanded Admin order retrieval beyond 100 records.
+- Customer order history loads items and status history separately and refreshes on order Realtime events.
+- Added authenticated `update-order-status` Edge Function for Telegram group/customer status notifications. Deploy it separately after configuring Supabase secrets.
