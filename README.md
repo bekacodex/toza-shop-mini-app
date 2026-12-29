@@ -113,3 +113,8 @@ Never put bot tokens, database passwords, Supabase Secret keys, or `service_role
 - Refined native select dropdown contrast for dark and light themes, including order-status selectors.
 - Reduced excessive glass blur and strengthened subtle surface shadows and borders.
 - Added restrained animated ambient light layers and polished hover/active motion, respecting reduced-motion preferences.
+
+
+## Sidebar icon sizing fix v0.2.4
+- Prevented the brand mark, workspace badge, navigation glyphs and bottom user/help icons from shrinking inside the compact sidebar rail.
+- Standardized icon tile dimensions and centered SVG glyphs with fixed flex bases to prevent clipping and uneven positioning.
